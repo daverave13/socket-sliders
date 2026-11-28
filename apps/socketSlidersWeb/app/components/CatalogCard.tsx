@@ -8,23 +8,55 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Link } from "react-router";
 import { ExternalLink, Box, Wand2 } from "lucide-react";
-import type { CatalogItem } from "~/lib/catalog-data";
+import { type CatalogItem, isMetricItem } from "~/lib/catalog-data";
+import { splitLabelGeometry } from "~/lib/stl-label-split";
+import {
+  DEFAULT_LABEL_COLOR,
+  defaultSocketColor,
+} from "~/lib/generator-utils";
 
-function STLPreview({ stlPath }: { stlPath: string }) {
-  const geometry = useLoader(STLLoader, stlPath);
+const RAIL_COLOR = "#7a7a7a";
+
+function STLPreview({ item }: { item: CatalogItem }) {
+  const geometry = useLoader(STLLoader, item.stlPath);
+  const isSlider = item.category === "slider";
 
   const centeredGeometry = useMemo(() => {
-    const geo = geometry.clone();
+    // Sliders are split so the raised label can be colored separately
+    const geo = isSlider ? splitLabelGeometry(geometry) : geometry.clone();
+    // Rail STLs are Z-up but the viewer is Y-up; stand rails upright so the
+    // channel faces up
+    if (!isSlider) geo.rotateX(-Math.PI / 2);
     geo.computeBoundingBox();
     const center = new THREE.Vector3();
     geo.boundingBox!.getCenter(center);
     geo.translate(-center.x, -center.y, -center.z);
     return geo;
-  }, [geometry]);
+  }, [geometry, isSlider]);
 
+  if (!isSlider) {
+    return (
+      <mesh geometry={centeredGeometry}>
+        <meshStandardMaterial color={RAIL_COLOR} roughness={0.4} metalness={0.1} />
+      </mesh>
+    );
+  }
+
+  // Metric sliders are blue and white, SAE sliders red and white
   return (
     <mesh geometry={centeredGeometry}>
-      <meshStandardMaterial color="#d27474ff" roughness={0.4} metalness={0.1} />
+      <meshStandardMaterial
+        attach="material-0"
+        color={defaultSocketColor(isMetricItem(item))}
+        roughness={0.4}
+        metalness={0.1}
+      />
+      <meshStandardMaterial
+        attach="material-1"
+        color={DEFAULT_LABEL_COLOR}
+        roughness={0.4}
+        metalness={0.1}
+      />
     </mesh>
   );
 }
@@ -100,7 +132,7 @@ export function CatalogCard({ item }: CatalogCardProps) {
               <directionalLight position={[-10, -10, -5]} intensity={0.3} />
 
               <Suspense fallback={<LoadingFallback />}>
-                <STLPreview stlPath={item.stlPath} />
+                <STLPreview item={item} />
               </Suspense>
 
               <OrbitControls

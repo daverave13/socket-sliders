@@ -11,3 +11,7 @@ export interface CatalogItem {
 }
 
 export const catalogItems: CatalogItem[] = catalogJson as CatalogItem[];
+
+/** Metric items have a millimetre size in their file name (e.g. "-10mm.stl"); SAE ones use inches. */
+export const isMetricItem = (item: CatalogItem): boolean =>
+  /\dmm\.stl$/i.test(item.stlPath);
