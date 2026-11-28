@@ -1,23 +1,64 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import type { Route } from "./+types/catalog";
 import { Input } from "~/components/ui/input";
-import { Button } from "~/components/ui/button";
-import { FolderOpen, Search } from "lucide-react";
+import { ChevronDown, FolderOpen, Search, SlidersHorizontal } from "lucide-react";
 import { CatalogCard } from "~/components/CatalogCard";
-import { catalogItems, type CatalogItem } from "~/lib/catalog-data";
+import { SidebarOptionGroup, type SidebarOption } from "~/components/SidebarOptionGroup";
+import {
+  railItems,
+  sliderItems,
+  filterRails,
+  filterSliders,
+  sortRails,
+  sortSliders,
+  measurementSystemOf,
+  SLIDER_SORTS,
+  RAIL_SORTS,
+  DEFAULT_SLIDER_SORT,
+  DEFAULT_RAIL_SORT,
+  type CatalogItem,
+  type MeasurementSystem,
+  type SliderSort,
+  type RailSort,
+  type SortOption,
+} from "~/lib/catalog-data";
+import { cn } from "~/lib/utils";
 
-type CategoryFilter = "all" | CatalogItem["category"];
+type CatalogView = "sliders" | "rails";
+type SystemFilter = MeasurementSystem | "all";
+type ParamChanges = Record<string, string | null>;
 
-const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "rail", label: "Rails" },
-  { value: "slider", label: "Sliders" },
+const VIEWS: SidebarOption<CatalogView>[] = [
+  { value: "sliders", label: "Sliders", count: sliderItems.length },
+  { value: "rails", label: "Rails", count: railItems.length },
 ];
 
-const countFor = (filter: CategoryFilter) =>
-  filter === "all"
-    ? catalogItems.length
-    : catalogItems.filter((item) => item.category === filter).length;
+const SYSTEM_OPTIONS: SidebarOption<SystemFilter>[] = [
+  { value: "all", label: "All", count: sliderItems.length },
+  {
+    value: "metric",
+    label: "Metric",
+    count: sliderItems.filter((item) => measurementSystemOf(item) === "metric").length,
+  },
+  {
+    value: "imperial",
+    label: "Imperial",
+    count: sliderItems.filter((item) => measurementSystemOf(item) === "imperial").length,
+  },
+];
+
+const parseView = (value: string | null): CatalogView =>
+  value === "rails" ? "rails" : "sliders";
+
+const parseSystem = (value: string | null): SystemFilter =>
+  value === "metric" || value === "imperial" ? value : "all";
+
+const parseSort = <T extends string>(
+  value: string | null,
+  options: SortOption<T>[],
+  fallback: T
+): T => options.find((option) => option.value === value)?.value ?? fallback;
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -30,89 +71,254 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Catalog() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [category, setCategory] = useState<CategoryFilter>("all");
+  // View, filters and sort live in the URL so a filtered view can be linked to
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = parseView(searchParams.get("view"));
+  // Mobile only: whether the sticky filter panel is expanded. Lives here so it
+  // survives switching views.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const filteredItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return catalogItems.filter(
-      (item) =>
-        (category === "all" || item.category === category) &&
-        (!query ||
-          item.name.toLowerCase().includes(query) ||
-          item.category.toLowerCase().includes(query) ||
-          item.description.toLowerCase().includes(query))
+  const updateParams = (changes: ParamChanges) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(changes)) {
+          if (value === null) next.delete(key);
+          else next.set(key, value);
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true }
     );
-  }, [searchQuery, category]);
+  };
+
+  const viewSelector = (
+    <SidebarOptionGroup
+      title="Catalog"
+      options={VIEWS}
+      value={view}
+      // Sort options differ per view, so reset sort when switching
+      onChange={(next) => updateParams({ view: next === "sliders" ? null : next, sort: null })}
+    />
+  );
+
+  const viewProps: ViewProps = {
+    searchParams,
+    updateParams,
+    layout: {
+      viewSelector,
+      viewLabel: VIEWS.find((v) => v.value === view)!.label,
+      filtersOpen,
+      onFiltersOpenChange: setFiltersOpen,
+    },
+  };
+  return view === "sliders" ? <SlidersView {...viewProps} /> : <RailsView {...viewProps} />;
+}
+
+/** Page-level pieces each view passes through to CatalogLayout unchanged. */
+interface SharedLayoutProps {
+  viewSelector: ReactNode;
+  viewLabel: string;
+  filtersOpen: boolean;
+  onFiltersOpenChange: (open: boolean) => void;
+}
+
+interface ViewProps {
+  searchParams: URLSearchParams;
+  updateParams: (changes: ParamChanges) => void;
+  layout: SharedLayoutProps;
+}
+
+const labelFor = <T extends string>(options: { value: T; label: string }[], value: T) =>
+  options.find((option) => option.value === value)?.label ?? value;
+
+function SlidersView({ searchParams, updateParams, layout }: ViewProps) {
+  const [query, setQuery] = useState("");
+  const system = parseSystem(searchParams.get("system"));
+  const sort = parseSort(searchParams.get("sort"), SLIDER_SORTS, DEFAULT_SLIDER_SORT);
+
+  const items = useMemo(
+    () => sortSliders(filterSliders(sliderItems, { query, system }), sort),
+    [query, system, sort]
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900 py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mb-6">
-            <FolderOpen className="w-10 h-10 text-primary" />
-          </div>
-          <h1 className="text-5xl font-bold text-foreground mb-3">STL Catalog</h1>
-          <p className="text-muted-foreground text-xl">
-            Browse and download ready-to-print STL files
-          </p>
-        </div>
-
-        {/* Search */}
-        <div className="relative max-w-md mx-auto mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search catalog..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-12 text-base"
+    <CatalogLayout
+      {...layout}
+      activeFilters={system === "all" ? [] : [labelFor(SYSTEM_OPTIONS, system)]}
+      query={query}
+      onQueryChange={setQuery}
+      searchLabel="Search sliders"
+      sidebar={
+        <>
+          <SidebarOptionGroup
+            title="Measurement system"
+            options={SYSTEM_OPTIONS}
+            value={system}
+            onChange={(next) => updateParams({ system: next === "all" ? null : next })}
           />
-        </div>
+          <SidebarOptionGroup<SliderSort>
+            title="Sort by"
+            options={SLIDER_SORTS}
+            value={sort}
+            onChange={(next) =>
+              updateParams({ sort: next === DEFAULT_SLIDER_SORT ? null : next })
+            }
+          />
+        </>
+      }
+      items={items}
+      noun={system === "all" ? "sliders" : `${system} sliders`}
+    />
+  );
+}
 
-        {/* Category filters */}
-        <div
-          role="group"
-          aria-label="Filter by category"
-          className="flex flex-wrap justify-center gap-3 mb-10"
+function RailsView({ searchParams, updateParams, layout }: ViewProps) {
+  const [query, setQuery] = useState("");
+  const sort = parseSort(searchParams.get("sort"), RAIL_SORTS, DEFAULT_RAIL_SORT);
+
+  const items = useMemo(
+    () => sortRails(filterRails(railItems, { query }), sort),
+    [query, sort]
+  );
+
+  return (
+    <CatalogLayout
+      {...layout}
+      activeFilters={[]}
+      query={query}
+      onQueryChange={setQuery}
+      searchLabel="Search rails"
+      sidebar={
+        // Rail-specific filters (e.g. magnet-embedded) go above the sort group
+        <SidebarOptionGroup<RailSort>
+          title="Sort by"
+          options={RAIL_SORTS}
+          value={sort}
+          onChange={(next) => updateParams({ sort: next === DEFAULT_RAIL_SORT ? null : next })}
+        />
+      }
+      items={items}
+      noun="rails"
+    />
+  );
+}
+
+function CatalogLayout({
+  viewSelector,
+  viewLabel,
+  filtersOpen,
+  onFiltersOpenChange,
+  activeFilters,
+  query,
+  onQueryChange,
+  searchLabel,
+  sidebar,
+  items,
+  noun,
+}: SharedLayoutProps & {
+  /** Labels of non-default filters, summarised on the collapsed mobile bar. */
+  activeFilters: string[];
+  query: string;
+  onQueryChange: (query: string) => void;
+  searchLabel: string;
+  sidebar: ReactNode;
+  items: CatalogItem[];
+  noun: string;
+}) {
+  const summary = [viewLabel, ...activeFilters].join(" · ");
+
+  return (
+    <div className="min-h-screen lg:flex bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900">
+      {/*
+        Sidebar, sticky below the site header (h-14). On large screens it is a
+        full-height column pinned to the left edge; on small screens it is a
+        bar across the top that expands to show the controls.
+      */}
+      <aside
+        aria-label="Catalog filters and sorting"
+        className="sticky top-14 z-40 border-b bg-card/95 backdrop-blur-sm lg:border-b-0 lg:border-r lg:w-72 lg:shrink-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto"
+      >
+        <button
+          type="button"
+          className="lg:hidden flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          aria-expanded={filtersOpen}
+          aria-controls="catalog-filters"
+          onClick={() => onFiltersOpenChange(!filtersOpen)}
         >
-          {CATEGORY_FILTERS.map(({ value, label }) => (
-            <Button
-              key={value}
-              type="button"
-              variant={category === value ? "default" : "outline"}
-              aria-pressed={category === value}
-              onClick={() => setCategory(value)}
-            >
-              {label} ({countFor(value)})
-            </Button>
-          ))}
+          <span className="flex items-center gap-2 font-medium">
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters &amp; sort
+          </span>
+          <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+            <span className="truncate">{summary}</span>
+            <ChevronDown
+              className={cn("h-4 w-4 shrink-0 transition-transform", filtersOpen && "rotate-180")}
+            />
+          </span>
+        </button>
+
+        <div
+          id="catalog-filters"
+          className={cn(
+            // Mobile: scrolls inside the remaining viewport below the header and toggle bar
+            "border-t p-4 space-y-6 max-h-[calc(100dvh-7rem)] overflow-y-auto",
+            "lg:block lg:border-t-0 lg:max-h-none lg:overflow-visible",
+            filtersOpen ? "block" : "hidden"
+          )}
+        >
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label={searchLabel}
+              placeholder={`${searchLabel}...`}
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          {viewSelector}
+          {sidebar}
         </div>
+      </aside>
 
-        {/* Results count */}
-        <p className="text-muted-foreground text-sm mb-6">
-          {filteredItems.length} {filteredItems.length === 1 ? "item" : "items"} found
-        </p>
-
-        {/* Grid of cards */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredItems.map((item) => (
-            <CatalogCard key={item.id} item={item} />
-          ))}
-        </div>
-
-        {/* Empty state */}
-        {filteredItems.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground text-lg">
-              {searchQuery.trim()
-                ? `No ${category === "all" ? "items" : `${category}s`} found matching "${searchQuery}"`
-                : `No ${category === "all" ? "items" : `${category}s`} found`}
+      <main className="flex-1 min-w-0 py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mb-6">
+              <FolderOpen className="w-10 h-10 text-primary" />
+            </div>
+            <h1 className="text-5xl font-bold text-foreground mb-3">STL Catalog</h1>
+            <p className="text-muted-foreground text-xl">
+              Browse and download ready-to-print STL files
             </p>
           </div>
-        )}
-      </div>
+
+          <section aria-label={`${viewLabel} results`}>
+            {/* Results count */}
+            <p className="text-muted-foreground text-sm mb-6" aria-live="polite">
+              {items.length} {items.length === 1 ? "item" : "items"} found
+            </p>
+
+            {/* Grid of cards */}
+            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              {items.map((item) => (
+                <CatalogCard key={item.id} item={item} />
+              ))}
+            </div>
+
+            {/* Empty state */}
+            {items.length === 0 && (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground text-lg">
+                  {query.trim() ? `No ${noun} found matching "${query}"` : `No ${noun} found`}
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
     </div>
   );
 }

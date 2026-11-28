@@ -1,0 +1,141 @@
+import { describe, it, expect } from "vitest";
+import {
+  catalogItems,
+  railItems,
+  sliderItems,
+  filterRails,
+  filterSliders,
+  measurementSystemOf,
+  railLengthUnits,
+  sliderSizeMm,
+  sortRails,
+  sortSliders,
+  type RailItem,
+  type SliderItem,
+} from "~/lib/catalog-data";
+
+const slider = (id: string, stlPath: string, name = id): SliderItem => ({
+  id,
+  name,
+  category: "slider",
+  description: "",
+  stlPath,
+  downloadUrl: "",
+});
+
+describe("catalog partitions", () => {
+  it("splits every item into exactly one of rails or sliders", () => {
+    expect(railItems.length + sliderItems.length).toBe(catalogItems.length);
+    expect(railItems.every((item) => item.category === "rail")).toBe(true);
+    expect(sliderItems.every((item) => item.category === "slider")).toBe(true);
+  });
+});
+
+describe("filterSliders", () => {
+  const items = [
+    slider("m10", "/STL/slider-vertical-10mm.stl", "10mm Slider"),
+    slider("i38", "/STL/slider-vertical-3-8in.stl", "3/8in Slider"),
+  ];
+
+  it("classifies sliders by measurement system", () => {
+    expect(items.map(measurementSystemOf)).toEqual(["metric", "imperial"]);
+  });
+
+  it("filters by measurement system", () => {
+    expect(filterSliders(items, { query: "", system: "all" })).toHaveLength(2);
+    expect(filterSliders(items, { query: "", system: "metric" }).map((i) => i.id)).toEqual(["m10"]);
+    expect(filterSliders(items, { query: "", system: "imperial" }).map((i) => i.id)).toEqual(["i38"]);
+  });
+
+  it("combines search query with the system filter", () => {
+    expect(filterSliders(items, { query: "3/8", system: "all" }).map((i) => i.id)).toEqual(["i38"]);
+    expect(filterSliders(items, { query: "3/8", system: "metric" })).toEqual([]);
+  });
+
+  it("finds both systems in the real catalog", () => {
+    expect(filterSliders(sliderItems, { query: "", system: "metric" }).length).toBeGreaterThan(0);
+    expect(filterSliders(sliderItems, { query: "", system: "imperial" }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("filterRails", () => {
+  it("matches rails by name, case-insensitively", () => {
+    const result = filterRails(railItems, { query: "RAIL 1X1" });
+    expect(result.map((i) => i.id)).toEqual(["rail-1x1"]);
+  });
+});
+
+const rail = (id: string, stlPath: string, downloadUrl = ""): RailItem => ({
+  id,
+  name: id,
+  category: "rail",
+  description: "",
+  stlPath,
+  downloadUrl,
+});
+
+describe("size parsing", () => {
+  it("reads millimetre, fractional-inch and whole-inch slider sizes", () => {
+    expect(sliderSizeMm(slider("a", "/STL/slider-vertical-10mm.stl"))).toBe(10);
+    expect(sliderSizeMm(slider("b", "/STL/slider-vertical-1-2in.stl"))).toBeCloseTo(12.7);
+    expect(sliderSizeMm(slider("c", "/STL/slider-vertical-1in.stl"))).toBeCloseTo(25.4);
+    expect(sliderSizeMm(slider("d", "/STL/odd.stl"))).toBeNaN();
+  });
+
+  it("reads rail footprint", () => {
+    expect(railLengthUnits(rail("r", "/STL/gridfinity - rail 1x4.stl"))).toBe(4);
+  });
+
+  it("parses every catalog item", () => {
+    expect(sliderItems.every((i) => !Number.isNaN(sliderSizeMm(i)))).toBe(true);
+    expect(railItems.every((i) => !Number.isNaN(railLengthUnits(i)))).toBe(true);
+  });
+});
+
+describe("sortSliders", () => {
+  const items = [
+    slider("i12", "/STL/slider-vertical-1-2in.stl"), // 12.7mm
+    slider("m14", "/STL/slider-vertical-14mm.stl"),
+    slider("m8", "/STL/slider-vertical-8mm.stl"),
+    slider("i14", "/STL/slider-vertical-1-4in.stl"), // 6.35mm
+  ];
+  items[2].downloadUrl = "https://example.com";
+  const ids = (list: SliderItem[]) => list.map((i) => i.id);
+
+  it("groups metric first, each ascending", () => {
+    expect(ids(sortSliders(items, "system"))).toEqual(["m8", "m14", "i14", "i12"]);
+  });
+
+  it("sorts by size across systems", () => {
+    expect(ids(sortSliders(items, "size-asc"))).toEqual(["i14", "m8", "i12", "m14"]);
+    expect(ids(sortSliders(items, "size-desc"))).toEqual(["m14", "i12", "m8", "i14"]);
+  });
+
+  it("puts published items first", () => {
+    expect(ids(sortSliders(items, "available"))[0]).toBe("m8");
+  });
+
+  it("does not mutate its input", () => {
+    const before = ids(items);
+    sortSliders(items, "size-desc");
+    expect(ids(items)).toEqual(before);
+  });
+});
+
+describe("sortRails", () => {
+  const items = [
+    rail("r3", "/STL/gridfinity - rail 1x3.stl"),
+    rail("r1", "/STL/gridfinity - rail 1x1.stl"),
+    rail("r2", "/STL/gridfinity - rail 1x2.stl", "https://example.com"),
+  ];
+  const ids = (list: RailItem[]) => list.map((i) => i.id);
+
+  it("sorts by length", () => {
+    expect(ids(sortRails(items, "length-asc"))).toEqual(["r1", "r2", "r3"]);
+    expect(ids(sortRails(items, "length-desc"))).toEqual(["r3", "r2", "r1"]);
+  });
+
+  it("puts published rails first, then by length", () => {
+    expect(ids(sortRails(items, "available"))).toEqual(["r2", "r1", "r3"]);
+  });
+});
