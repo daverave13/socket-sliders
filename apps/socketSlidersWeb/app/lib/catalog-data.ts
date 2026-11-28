@@ -17,6 +17,20 @@ export interface RailItem extends CatalogItemBase {
 
 export interface SliderItem extends CatalogItemBase {
   category: "slider";
+  /** Nominal socket size, e.g. "10mm" or "3/8in". */
+  size?: string;
+  /** Outer diameter (mm) the slider's hole is sized for. */
+  outerDiameterMm?: number;
+}
+
+/** Generator URL pre-filled with a catalog slider's size and outer diameter. */
+export function generatorLinkFor(item: CatalogItem): string {
+  if (item.category !== "slider") return "/generators";
+  const params = new URLSearchParams();
+  if (item.size) params.set("size", item.size);
+  if (item.outerDiameterMm) params.set("od", String(item.outerDiameterMm));
+  const query = params.toString();
+  return query ? `/generators?${query}` : "/generators";
 }
 
 export type CatalogItem = RailItem | SliderItem;

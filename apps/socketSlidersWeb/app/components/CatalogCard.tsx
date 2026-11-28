@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Link } from "react-router";
 import { ExternalLink, Box, Wand2 } from "lucide-react";
-import { type CatalogItem, isMetricItem } from "~/lib/catalog-data";
+import { type CatalogItem, generatorLinkFor, isMetricItem } from "~/lib/catalog-data";
 import { splitLabelGeometry } from "~/lib/stl-label-split";
 import {
   DEFAULT_LABEL_COLOR,
@@ -162,7 +162,7 @@ export function CatalogCard({ item }: CatalogCardProps) {
               Coming soon to MakerWorld
             </Button>
             <Button asChild variant="secondary" className="w-full mt-2">
-              <Link to="/generators">
+              <Link to={generatorLinkFor(item)}>
                 <Wand2 className="mr-2 h-4 w-4" />
                 Customize in Generator
               </Link>

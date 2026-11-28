@@ -1,5 +1,6 @@
 import type { Route } from "./+types/generator";
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router";
 import type { JobResponse } from "@socketSliders/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -25,6 +26,8 @@ import type {
 import {
   type ConfigCardState,
   createEmptyCard,
+  cardFromSearchParams,
+  METRIC_SIZES,
   buildSocketConfig,
   formatCardSummary,
   isCardValid,
@@ -48,8 +51,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Generator() {
-  // Array of config cards
-  const [cards, setCards] = useState<ConfigCardState[]>([createEmptyCard()]);
+  // Array of config cards; the first is pre-filled from the URL when coming
+  // from a catalog slider's "Customize in Generator" link
+  const [searchParams] = useSearchParams();
+  const [cards, setCards] = useState<ConfigCardState[]>(() => [
+    cardFromSearchParams(searchParams),
+  ]);
 
   // Colors shared by all sliders (overrides per-slider colors when enabled)
   const [globalColors, setGlobalColors] =
@@ -448,7 +455,7 @@ export default function Generator() {
                             <SelectValue placeholder="Select size" />
                           </SelectTrigger>
                           <SelectContent>
-                            {Array.from({ length: 22 }, (_, i) => i + 1).map(
+                            {METRIC_SIZES.map(
                               (size) => (
                                 <SelectItem
                                   key={size}

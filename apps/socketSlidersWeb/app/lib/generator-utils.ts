@@ -61,6 +61,39 @@ export const createEmptyCard = (expanded = true): ConfigCardState => ({
   labelColor: DEFAULT_LABEL_COLOR,
 });
 
+export const METRIC_SIZES = Array.from({ length: 22 }, (_, i) => i + 1);
+export const MAX_OUTER_DIAMETER_MM = 28; // asserted by templates/vertical-socket.scad
+
+/**
+ * Builds the first config card from Generator URL params, so links from the
+ * catalog arrive pre-filled. Recognised params:
+ * - size: nominal socket size, "10mm" or "3/8in"
+ * - od: outer diameter in mm
+ * Unrecognised or out-of-range values are ignored (the field stays empty).
+ */
+export const cardFromSearchParams = (params: URLSearchParams): ConfigCardState => {
+  const card = createEmptyCard();
+
+  const size = params.get("size")?.trim().toLowerCase() ?? "";
+  const metric = size.match(/^(\d+)mm$/);
+  const imperial = size.match(/^(\d+\/\d+)in$/);
+  if (metric && METRIC_SIZES.includes(Number(metric[1]))) {
+    card.isMetric = true;
+    card.nominalMetric = String(Number(metric[1]));
+  } else if (imperial && IMPERIAL_SIZES.some((s) => s.value === imperial[1])) {
+    card.isMetric = false;
+    card.nominalImperial = imperial[1];
+  }
+
+  const od = Number(params.get("od"));
+  if (params.get("od") && od > 0 && od <= MAX_OUTER_DIAMETER_MM) {
+    card.outerDiameter = String(od);
+    card.outerDiameterUnit = "mm";
+  }
+
+  return card;
+};
+
 // Build SocketConfig from card state
 export const buildSocketConfig = (card: ConfigCardState): SocketConfig => {
   // Parse imperial fraction if needed

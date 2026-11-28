@@ -5,6 +5,7 @@ import {
   sliderItems,
   filterRails,
   filterSliders,
+  generatorLinkFor,
   measurementSystemOf,
   railLengthUnits,
   sliderSizeMm,
@@ -137,5 +138,27 @@ describe("sortRails", () => {
 
   it("puts published rails first, then by length", () => {
     expect(ids(sortRails(items, "available"))).toEqual(["r2", "r1", "r3"]);
+  });
+});
+
+describe("generatorLinkFor", () => {
+  it("passes a slider's size and outer diameter to the Generator", () => {
+    const item = { ...slider("s", "/STL/slider-vertical-3-8in.stl"), size: "3/8in", outerDiameterMm: 17.5 };
+    const url = new URL(generatorLinkFor(item), "http://x");
+    expect(url.pathname).toBe("/generators");
+    expect(url.searchParams.get("size")).toBe("3/8in");
+    expect(url.searchParams.get("od")).toBe("17.5");
+  });
+
+  it("links plainly when there's nothing to pre-fill", () => {
+    expect(generatorLinkFor(slider("s", "/STL/x.stl"))).toBe("/generators");
+    expect(generatorLinkFor(railItems[0])).toBe("/generators");
+  });
+
+  it("every catalog slider has a size and outer diameter", () => {
+    for (const item of sliderItems) {
+      expect(item.size).toMatch(/^(\d+mm|\d+\/\d+in)$/);
+      expect(item.outerDiameterMm).toBeGreaterThan(0);
+    }
   });
 });

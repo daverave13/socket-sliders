@@ -101,6 +101,9 @@ function catalogEntry(size, existing) {
     id,
     name: `Vertical Slider ${size.label}`,
     category: "slider",
+    // Structured size so the catalog can pre-fill the Generator
+    size: size.isMetric ? `${size.metric}mm` : `${size.numerator}/${size.denominator}in`,
+    outerDiameterMm: size.od,
     // The fit disclaimer is shown once on the catalog's Sliders view
     description: `Vertical socket slider labeled ${size.label}. Hole fits sockets up to ${size.od.toFixed(1)}mm across.`,
     stlPath: `/STL/${id}.stl`,

@@ -8,6 +8,7 @@ import {
   createGlobalColors,
   applyGlobalColors,
   defaultSocketColor,
+  cardFromSearchParams,
 } from "~/lib/generator-utils";
 
 // Mock crypto.randomUUID for consistent testing
@@ -421,5 +422,37 @@ describe("global colors", () => {
   it("defaultSocketColor depends on measurement system", () => {
     expect(defaultSocketColor(true)).toBe("#4a90d9");
     expect(defaultSocketColor(false)).toBe("#d94a4a");
+  });
+});
+
+describe("cardFromSearchParams", () => {
+  const card = (query: string) => cardFromSearchParams(new URLSearchParams(query));
+
+  it("returns an empty card without params", () => {
+    expect(card("")).toEqual(createEmptyCard());
+  });
+
+  it("pre-fills a metric size and outer diameter", () => {
+    const c = card("size=10mm&od=17");
+    expect(c.isMetric).toBe(true);
+    expect(c.nominalMetric).toBe("10");
+    expect(c.outerDiameter).toBe("17");
+    expect(c.outerDiameterUnit).toBe("mm");
+    expect(isCardValid(c)).toBe(true);
+  });
+
+  it("pre-fills an imperial size", () => {
+    const c = card("size=3%2F8in&od=17.5");
+    expect(c.isMetric).toBe(false);
+    expect(c.nominalImperial).toBe("3/8");
+    expect(c.outerDiameter).toBe("17.5");
+    expect(isCardValid(c)).toBe(true);
+  });
+
+  it("ignores unknown sizes and out-of-range diameters", () => {
+    const c = card("size=99mm&od=40");
+    expect(c.nominalMetric).toBe("");
+    expect(c.outerDiameter).toBe("");
+    expect(card("size=5%2F7in&od=abc").nominalImperial).toBe("");
   });
 });

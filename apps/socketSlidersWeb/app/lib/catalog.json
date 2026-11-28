@@ -51,6 +51,8 @@
     "id": "slider-vertical-8mm",
     "name": "Vertical Slider 8mm",
     "category": "slider",
+    "size": "8mm",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 8mm. Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-8mm.stl",
     "downloadUrl": ""
@@ -59,6 +61,8 @@
     "id": "slider-vertical-9mm",
     "name": "Vertical Slider 9mm",
     "category": "slider",
+    "size": "9mm",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 9mm. Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-9mm.stl",
     "downloadUrl": ""
@@ -67,6 +71,8 @@
     "id": "slider-vertical-10mm",
     "name": "Vertical Slider 10mm",
     "category": "slider",
+    "size": "10mm",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 10mm. Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-10mm.stl",
     "downloadUrl": ""
@@ -75,6 +81,8 @@
     "id": "slider-vertical-11mm",
     "name": "Vertical Slider 11mm",
     "category": "slider",
+    "size": "11mm",
+    "outerDiameterMm": 17.5,
     "description": "Vertical socket slider labeled 11mm. Hole fits sockets up to 17.5mm across.",
     "stlPath": "/STL/slider-vertical-11mm.stl",
     "downloadUrl": ""
@@ -83,6 +91,8 @@
     "id": "slider-vertical-12mm",
     "name": "Vertical Slider 12mm",
     "category": "slider",
+    "size": "12mm",
+    "outerDiameterMm": 18,
     "description": "Vertical socket slider labeled 12mm. Hole fits sockets up to 18.0mm across.",
     "stlPath": "/STL/slider-vertical-12mm.stl",
     "downloadUrl": ""
@@ -91,6 +101,8 @@
     "id": "slider-vertical-13mm",
     "name": "Vertical Slider 13mm",
     "category": "slider",
+    "size": "13mm",
+    "outerDiameterMm": 19,
     "description": "Vertical socket slider labeled 13mm. Hole fits sockets up to 19.0mm across.",
     "stlPath": "/STL/slider-vertical-13mm.stl",
     "downloadUrl": ""
@@ -99,6 +111,8 @@
     "id": "slider-vertical-14mm",
     "name": "Vertical Slider 14mm",
     "category": "slider",
+    "size": "14mm",
+    "outerDiameterMm": 20,
     "description": "Vertical socket slider labeled 14mm. Hole fits sockets up to 20.0mm across.",
     "stlPath": "/STL/slider-vertical-14mm.stl",
     "downloadUrl": ""
@@ -107,6 +121,8 @@
     "id": "slider-vertical-15mm",
     "name": "Vertical Slider 15mm",
     "category": "slider",
+    "size": "15mm",
+    "outerDiameterMm": 21,
     "description": "Vertical socket slider labeled 15mm. Hole fits sockets up to 21.0mm across.",
     "stlPath": "/STL/slider-vertical-15mm.stl",
     "downloadUrl": ""
@@ -115,6 +131,8 @@
     "id": "slider-vertical-16mm",
     "name": "Vertical Slider 16mm",
     "category": "slider",
+    "size": "16mm",
+    "outerDiameterMm": 22,
     "description": "Vertical socket slider labeled 16mm. Hole fits sockets up to 22.0mm across.",
     "stlPath": "/STL/slider-vertical-16mm.stl",
     "downloadUrl": ""
@@ -123,6 +141,8 @@
     "id": "slider-vertical-17mm",
     "name": "Vertical Slider 17mm",
     "category": "slider",
+    "size": "17mm",
+    "outerDiameterMm": 23.5,
     "description": "Vertical socket slider labeled 17mm. Hole fits sockets up to 23.5mm across.",
     "stlPath": "/STL/slider-vertical-17mm.stl",
     "downloadUrl": ""
@@ -131,6 +151,8 @@
     "id": "slider-vertical-18mm",
     "name": "Vertical Slider 18mm",
     "category": "slider",
+    "size": "18mm",
+    "outerDiameterMm": 24.5,
     "description": "Vertical socket slider labeled 18mm. Hole fits sockets up to 24.5mm across.",
     "stlPath": "/STL/slider-vertical-18mm.stl",
     "downloadUrl": ""
@@ -139,6 +161,8 @@
     "id": "slider-vertical-19mm",
     "name": "Vertical Slider 19mm",
     "category": "slider",
+    "size": "19mm",
+    "outerDiameterMm": 25.5,
     "description": "Vertical socket slider labeled 19mm. Hole fits sockets up to 25.5mm across.",
     "stlPath": "/STL/slider-vertical-19mm.stl",
     "downloadUrl": ""
@@ -147,6 +171,8 @@
     "id": "slider-vertical-21mm",
     "name": "Vertical Slider 21mm",
     "category": "slider",
+    "size": "21mm",
+    "outerDiameterMm": 28,
     "description": "Vertical socket slider labeled 21mm. Hole fits sockets up to 28.0mm across.",
     "stlPath": "/STL/slider-vertical-21mm.stl",
     "downloadUrl": ""
@@ -155,6 +181,8 @@
     "id": "slider-vertical-1-4in",
     "name": "Vertical Slider 1/4\"",
     "category": "slider",
+    "size": "1/4in",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 1/4\". Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-1-4in.stl",
     "downloadUrl": ""
@@ -163,6 +191,8 @@
     "id": "slider-vertical-5-16in",
     "name": "Vertical Slider 5/16\"",
     "category": "slider",
+    "size": "5/16in",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 5/16\". Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-5-16in.stl",
     "downloadUrl": ""
@@ -171,6 +201,8 @@
     "id": "slider-vertical-11-32in",
     "name": "Vertical Slider 11/32\"",
     "category": "slider",
+    "size": "11/32in",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 11/32\". Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-11-32in.stl",
     "downloadUrl": ""
@@ -179,6 +211,8 @@
     "id": "slider-vertical-3-8in",
     "name": "Vertical Slider 3/8\"",
     "category": "slider",
+    "size": "3/8in",
+    "outerDiameterMm": 17,
     "description": "Vertical socket slider labeled 3/8\". Hole fits sockets up to 17.0mm across.",
     "stlPath": "/STL/slider-vertical-3-8in.stl",
     "downloadUrl": ""
@@ -187,6 +221,8 @@
     "id": "slider-vertical-13-32in",
     "name": "Vertical Slider 13/32\"",
     "category": "slider",
+    "size": "13/32in",
+    "outerDiameterMm": 17.5,
     "description": "Vertical socket slider labeled 13/32\". Hole fits sockets up to 17.5mm across.",
     "stlPath": "/STL/slider-vertical-13-32in.stl",
     "downloadUrl": ""
@@ -195,6 +231,8 @@
     "id": "slider-vertical-7-16in",
     "name": "Vertical Slider 7/16\"",
     "category": "slider",
+    "size": "7/16in",
+    "outerDiameterMm": 17.5,
     "description": "Vertical socket slider labeled 7/16\". Hole fits sockets up to 17.5mm across.",
     "stlPath": "/STL/slider-vertical-7-16in.stl",
     "downloadUrl": ""
@@ -203,6 +241,8 @@
     "id": "slider-vertical-1-2in",
     "name": "Vertical Slider 1/2\"",
     "category": "slider",
+    "size": "1/2in",
+    "outerDiameterMm": 19,
     "description": "Vertical socket slider labeled 1/2\". Hole fits sockets up to 19.0mm across.",
     "stlPath": "/STL/slider-vertical-1-2in.stl",
     "downloadUrl": ""
@@ -211,6 +251,8 @@
     "id": "slider-vertical-11-16in",
     "name": "Vertical Slider 11/16\"",
     "category": "slider",
+    "size": "11/16in",
+    "outerDiameterMm": 23.5,
     "description": "Vertical socket slider labeled 11/16\". Hole fits sockets up to 23.5mm across.",
     "stlPath": "/STL/slider-vertical-11-16in.stl",
     "downloadUrl": ""
@@ -219,6 +261,8 @@
     "id": "slider-vertical-3-4in",
     "name": "Vertical Slider 3/4\"",
     "category": "slider",
+    "size": "3/4in",
+    "outerDiameterMm": 25.5,
     "description": "Vertical socket slider labeled 3/4\". Hole fits sockets up to 25.5mm across.",
     "stlPath": "/STL/slider-vertical-3-4in.stl",
     "downloadUrl": ""
@@ -227,6 +271,8 @@
     "id": "slider-vertical-13-16in",
     "name": "Vertical Slider 13/16\"",
     "category": "slider",
+    "size": "13/16in",
+    "outerDiameterMm": 27.5,
     "description": "Vertical socket slider labeled 13/16\". Hole fits sockets up to 27.5mm across.",
     "stlPath": "/STL/slider-vertical-13-16in.stl",
     "downloadUrl": ""
