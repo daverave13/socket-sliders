@@ -30,6 +30,11 @@ import {
   isCardValid,
   IMPERIAL_SIZES,
   randomColor,
+  type GlobalColorState,
+  createGlobalColors,
+  applyGlobalColors,
+  defaultSocketColor,
+  DEFAULT_METRIC_SOCKET_COLOR,
 } from "~/lib/generator-utils";
 
 export function meta({}: Route.MetaArgs) {
@@ -45,6 +50,12 @@ export function meta({}: Route.MetaArgs) {
 export default function Generator() {
   // Array of config cards
   const [cards, setCards] = useState<ConfigCardState[]>([createEmptyCard()]);
+
+  // Colors shared by all sliders (overrides per-slider colors when enabled)
+  const [globalColors, setGlobalColors] =
+    useState<GlobalColorState>(createGlobalColors);
+  const updateGlobalColors = (updates: Partial<GlobalColorState>) =>
+    setGlobalColors((prev) => ({ ...prev, ...updates }));
 
   // Job state
   const [submitting, setSubmitting] = useState(false);
@@ -103,6 +114,7 @@ export default function Generator() {
   // Full reset
   const resetAll = () => {
     setCards([createEmptyCard()]);
+    setGlobalColors(createGlobalColors());
     setJobId(null);
     setJobStatus(null);
     setError(null);
@@ -130,7 +142,9 @@ export default function Generator() {
     setSubmitting(true);
 
     try {
-      const allConfigs = cards.map(buildSocketConfig);
+      const allConfigs = cards.map((card) =>
+        buildSocketConfig(applyGlobalColors(card, globalColors))
+      );
 
       const response = await fetch("http://localhost:3000/api/v1/jobs/batch", {
         method: "POST",
@@ -174,6 +188,82 @@ export default function Generator() {
         {/* Socket Config Cards */}
         {!jobStatus && (
           <div className="space-y-6">
+            {/* Global Colors */}
+            <Card className="shadow-lg">
+              <CardContent className="space-y-4 p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <Label className="text-lg">Global Colors</Label>
+                  <label
+                    htmlFor="globalColorsEnabled"
+                    className="flex items-center gap-2 text-base cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      id="globalColorsEnabled"
+                      checked={globalColors.enabled}
+                      onChange={(e) =>
+                        updateGlobalColors({ enabled: e.target.checked })
+                      }
+                      className="h-5 w-5 cursor-pointer accent-primary"
+                    />
+                    Use the same colors for all sliders
+                  </label>
+                </div>
+                {globalColors.enabled && (
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="globalSocketColor" className="text-sm">
+                        Socket
+                      </label>
+                      <input
+                        type="color"
+                        id="globalSocketColor"
+                        value={
+                          globalColors.socketColor || DEFAULT_METRIC_SOCKET_COLOR
+                        }
+                        onChange={(e) =>
+                          updateGlobalColors({ socketColor: e.target.value })
+                        }
+                        className="w-10 h-10 rounded cursor-pointer border-0"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label htmlFor="globalLabelColor" className="text-sm">
+                        Label
+                      </label>
+                      <input
+                        type="color"
+                        id="globalLabelColor"
+                        value={globalColors.labelColor}
+                        onChange={(e) =>
+                          updateGlobalColors({ labelColor: e.target.value })
+                        }
+                        className="w-10 h-10 rounded cursor-pointer border-0"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateGlobalColors({
+                          socketColor: randomColor(),
+                          labelColor: randomColor(),
+                        })
+                      }
+                    >
+                      Randomize
+                    </Button>
+                  </div>
+                )}
+                <p className="text-sm text-muted-foreground">
+                  {globalColors.enabled
+                    ? "These colors apply to every slider and override each slider's own colors."
+                    : "Turn this on to color every slider the same instead of setting colors per slider."}
+                </p>
+              </CardContent>
+            </Card>
+
             {cards.map((card, index) => (
               <Card
                 key={card.id}
@@ -253,8 +343,13 @@ export default function Generator() {
                       }
                       metric={card.isMetric}
                       labelStyle={card.labelStyle}
-                      socketColor={card.socketColor || undefined}
-                      labelColor={card.labelColor}
+                      socketColor={
+                        applyGlobalColors(card, globalColors).socketColor ||
+                        undefined
+                      }
+                      labelColor={
+                        applyGlobalColors(card, globalColors).labelColor
+                      }
                     />
 
                     {/* Orientation */}
@@ -439,58 +534,65 @@ export default function Generator() {
                     {/* Colors (shown in the preview and saved into the 3MF) */}
                     <div className="space-y-4">
                       <Label className="text-lg">Colors</Label>
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor={`socketColor-${card.id}`}
-                            className="text-sm"
+                      {globalColors.enabled ? (
+                        <p className="text-sm text-muted-foreground">
+                          Using the global colors set above. Turn off global
+                          colors to choose colors for this slider.
+                        </p>
+                      ) : (
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            <label
+                              htmlFor={`socketColor-${card.id}`}
+                              className="text-sm"
+                            >
+                              Socket
+                            </label>
+                            <input
+                              type="color"
+                              id={`socketColor-${card.id}`}
+                              value={
+                                card.socketColor ||
+                                defaultSocketColor(card.isMetric)
+                              }
+                              onChange={(e) =>
+                                updateCard(card.id, { socketColor: e.target.value })
+                              }
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <label
+                              htmlFor={`labelColor-${card.id}`}
+                              className="text-sm"
+                            >
+                              Label
+                            </label>
+                            <input
+                              type="color"
+                              id={`labelColor-${card.id}`}
+                              value={card.labelColor}
+                              onChange={(e) =>
+                                updateCard(card.id, { labelColor: e.target.value })
+                              }
+                              className="w-10 h-10 rounded cursor-pointer border-0"
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              updateCard(card.id, {
+                                socketColor: randomColor(),
+                                labelColor: randomColor(),
+                              })
+                            }
                           >
-                            Socket
-                          </label>
-                          <input
-                            type="color"
-                            id={`socketColor-${card.id}`}
-                            value={
-                              card.socketColor ||
-                              (card.isMetric ? "#4a90d9" : "#d94a4a")
-                            }
-                            onChange={(e) =>
-                              updateCard(card.id, { socketColor: e.target.value })
-                            }
-                            className="w-10 h-10 rounded cursor-pointer border-0"
-                          />
+                            Randomize
+                          </Button>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <label
-                            htmlFor={`labelColor-${card.id}`}
-                            className="text-sm"
-                          >
-                            Label
-                          </label>
-                          <input
-                            type="color"
-                            id={`labelColor-${card.id}`}
-                            value={card.labelColor}
-                            onChange={(e) =>
-                              updateCard(card.id, { labelColor: e.target.value })
-                            }
-                            className="w-10 h-10 rounded cursor-pointer border-0"
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            updateCard(card.id, {
-                              socketColor: randomColor(),
-                              labelColor: randomColor(),
-                            })
-                          }
-                        >
-                          Randomize
-                        </Button>
-                      </div>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         Colors are saved in the 3MF, but only carry over in a
                         compatible slicer such as Bambu Studio or OrcaSlicer.

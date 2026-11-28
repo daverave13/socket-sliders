@@ -5,6 +5,9 @@ import {
   buildSocketConfig,
   formatCardSummary,
   isCardValid,
+  createGlobalColors,
+  applyGlobalColors,
+  defaultSocketColor,
 } from "~/lib/generator-utils";
 
 // Mock crypto.randomUUID for consistent testing
@@ -375,5 +378,48 @@ describe("generator-utils", () => {
       };
       expect(isCardValid(card)).toBe(true);
     });
+  });
+});
+
+describe("global colors", () => {
+  it("createGlobalColors starts disabled with default colors", () => {
+    expect(createGlobalColors()).toEqual({
+      enabled: false,
+      socketColor: "",
+      labelColor: "#fcfcfc",
+    });
+  });
+
+  it("applyGlobalColors leaves the card unchanged when disabled", () => {
+    const card = { ...createEmptyCard(), socketColor: "#111111", labelColor: "#222222" };
+    const global = { enabled: false, socketColor: "#aaaaaa", labelColor: "#bbbbbb" };
+    expect(applyGlobalColors(card, global)).toBe(card);
+  });
+
+  it("applyGlobalColors overrides the card colors when enabled", () => {
+    const card = { ...createEmptyCard(), socketColor: "#111111", labelColor: "#222222" };
+    const global = { enabled: true, socketColor: "#aaaaaa", labelColor: "#bbbbbb" };
+    const result = applyGlobalColors(card, global);
+    expect(result.socketColor).toBe("#aaaaaa");
+    expect(result.labelColor).toBe("#bbbbbb");
+    expect(card.socketColor).toBe("#111111");
+  });
+
+  it("global colors flow through to the built config", () => {
+    const card: ConfigCardState = {
+      ...createEmptyCard(),
+      nominalMetric: "10",
+      outerDiameter: "15",
+      socketColor: "#111111",
+    };
+    const global = { enabled: true, socketColor: "#aaaaaa", labelColor: "#bbbbbb" };
+    const config = buildSocketConfig(applyGlobalColors(card, global)) as any;
+    expect(config.socketColor).toBe("#aaaaaa");
+    expect(config.labelColor).toBe("#bbbbbb");
+  });
+
+  it("defaultSocketColor depends on measurement system", () => {
+    expect(defaultSocketColor(true)).toBe("#4a90d9");
+    expect(defaultSocketColor(false)).toBe("#d94a4a");
   });
 });

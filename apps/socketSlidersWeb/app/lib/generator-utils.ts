@@ -58,7 +58,7 @@ export const createEmptyCard = (expanded = true): ConfigCardState => ({
   labelPosition: "topLeft",
   horizontalLabelPosition: "bottom",
   socketColor: "", // empty = use default based on metric/imperial
-  labelColor: "#fcfcfc",
+  labelColor: DEFAULT_LABEL_COLOR,
 });
 
 // Build SocketConfig from card state
@@ -119,6 +119,37 @@ export const isCardValid = (card: ConfigCardState): boolean => {
   if (card.orientation === "horizontal" && !card.length) return false;
   return true;
 };
+
+// Default socket colors when none is chosen
+export const DEFAULT_METRIC_SOCKET_COLOR = "#4a90d9";
+export const DEFAULT_IMPERIAL_SOCKET_COLOR = "#d94a4a";
+export const DEFAULT_LABEL_COLOR = "#fcfcfc";
+
+export const defaultSocketColor = (isMetric: boolean): string =>
+  isMetric ? DEFAULT_METRIC_SOCKET_COLOR : DEFAULT_IMPERIAL_SOCKET_COLOR;
+
+// Colors shared by every slider when global colors are enabled
+export interface GlobalColorState {
+  enabled: boolean;
+  socketColor: string; // empty = default based on metric/imperial
+  labelColor: string;
+}
+
+export const createGlobalColors = (): GlobalColorState => ({
+  enabled: false,
+  socketColor: "",
+  labelColor: DEFAULT_LABEL_COLOR,
+});
+
+// The card as it should be previewed/submitted: global colors override the
+// card's own colors when enabled
+export const applyGlobalColors = (
+  card: ConfigCardState,
+  global: GlobalColorState
+): ConfigCardState =>
+  global.enabled
+    ? { ...card, socketColor: global.socketColor, labelColor: global.labelColor }
+    : card;
 
 // Generate a random hex color
 export const randomColor = (): string => {

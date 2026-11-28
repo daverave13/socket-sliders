@@ -1,9 +1,23 @@
 import { useState, useMemo } from "react";
 import type { Route } from "./+types/catalog";
 import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 import { FolderOpen, Search } from "lucide-react";
 import { CatalogCard } from "~/components/CatalogCard";
-import { catalogItems } from "~/lib/catalog-data";
+import { catalogItems, type CatalogItem } from "~/lib/catalog-data";
+
+type CategoryFilter = "all" | CatalogItem["category"];
+
+const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "rail", label: "Rails" },
+  { value: "slider", label: "Sliders" },
+];
+
+const countFor = (filter: CategoryFilter) =>
+  filter === "all"
+    ? catalogItems.length
+    : catalogItems.filter((item) => item.category === filter).length;
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -17,18 +31,19 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Catalog() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>("all");
 
   const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return catalogItems;
-
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
     return catalogItems.filter(
       (item) =>
-        item.name.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query)
+        (category === "all" || item.category === category) &&
+        (!query ||
+          item.name.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query) ||
+          item.description.toLowerCase().includes(query))
     );
-  }, [searchQuery]);
+  }, [searchQuery, category]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900 py-16 px-4 sm:px-6 lg:px-8">
@@ -45,7 +60,7 @@ export default function Catalog() {
         </div>
 
         {/* Search */}
-        <div className="relative max-w-md mx-auto mb-10">
+        <div className="relative max-w-md mx-auto mb-6">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input
             type="text"
@@ -54,6 +69,25 @@ export default function Catalog() {
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 h-12 text-base"
           />
+        </div>
+
+        {/* Category filters */}
+        <div
+          role="group"
+          aria-label="Filter by category"
+          className="flex flex-wrap justify-center gap-3 mb-10"
+        >
+          {CATEGORY_FILTERS.map(({ value, label }) => (
+            <Button
+              key={value}
+              type="button"
+              variant={category === value ? "default" : "outline"}
+              aria-pressed={category === value}
+              onClick={() => setCategory(value)}
+            >
+              {label} ({countFor(value)})
+            </Button>
+          ))}
         </div>
 
         {/* Results count */}
@@ -72,7 +106,9 @@ export default function Catalog() {
         {filteredItems.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg">
-              No items found matching "{searchQuery}"
+              {searchQuery.trim()
+                ? `No ${category === "all" ? "items" : `${category}s`} found matching "${searchQuery}"`
+                : `No ${category === "all" ? "items" : `${category}s`} found`}
             </p>
           </div>
         )}
