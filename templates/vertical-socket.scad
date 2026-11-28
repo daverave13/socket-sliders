@@ -5,8 +5,13 @@ sliderWidth = holeDiameter + 2 ;  // thickness (extrusion depth)
 assert(socketDiameter > 0, "socketDiameter must be > 0");
 assert(socketDiameter <= 28, "socketDiamter must be less than or equal to 28");
 
+// Which geometry to output: "all", or "body" / "label" on their own so the
+// two can be exported as separate parts (and printed in different colours).
+part = "all";
+assert(part == "all" || part == "body" || part == "label", "part must be \"all\", \"body\" or \"label\"");
+
 // label parameters, user EITHER labelNumerator/Denominator OR labelMetric
-labelPosition = "bottomMid";
+labelPosition = "topLeft";
 labelNumerator = undef; // expected parameter (required for imperial)
 labelDenominator = undef; // expected parameter (required for imperial)
 labelMetric = 13; // expected parameter (required for metric)
@@ -98,45 +103,29 @@ module model() {
 }
 
 // Make Y become Z (so "height" is up)
-rotate([90, 0, 90])
-    model();
+if (part != "label")
+    rotate([90, 0, 90])
+        model();
 
+
+// ---- Label ----
+// Placement rules live in label-layout.scad (shared with the web preview).
+include <label-layout.scad>
+
+assert(labelPosition == "topLeft" || labelPosition == "bottomLeft", "labelPosition must be \"topLeft\" or \"bottomLeft\"");
 
 labelPath = str("./labels/", labelFile);
-labelXOffset = isLabelMetric() ? len(str(labelMetric)) * 2.6 : len(str(labelNumerator)) + len(str(labelDenominator)) + 1.2;
-labelYOffset = isLabelMetric() ? 8 : 5;
+isPlain = labelStyle == "plain";
+plainText = isLabelMetric() ? str(labelMetric, "mm") : labelText;
+plainSize = isLabelMetric() ? PLAIN_SIZE_METRIC : PLAIN_SIZE_IMPERIAL;
 
-scaleFactor = isLabelMetric() ? .8 : .5;
-plainTextSize = isLabelMetric() ? 5 : 4;
+labelBox = isPlain
+    ? plain_label_box(plainText, plainSize)
+    : styled_label_box(isLabelMetric() ? str(labelMetric, "mm") : str(labelNumerator, "_over_", labelDenominator));
+labelScale = isPlain ? 1 : isLabelMetric() ? STYLED_SCALE_METRIC : STYLED_SCALE_IMPERIAL_VERTICAL;
 
-// Module to render DXF-based styled label
-module styled_label() {
-    scale(scaleFactor)
-        import(labelPath);
-}
+// Top surface is sliderWidth (X) by topL (Y) with the hole in the middle
+labelLayout = vertical_label_layout(labelBox, labelScale, sliderWidth, topL, holeDiameter / 2, labelPosition);
 
-// Module to render plain text label
-module plain_label() {
-    displayText = isLabelMetric() ? str(labelMetric, "mm") : labelText;
-    text(displayText, size=plainTextSize, halign="left", valign="bottom", font="Liberation Sans:style=Bold");
-}
-
-// Module to render the appropriate label type
-module render_label() {
-    if (labelStyle == "plain") {
-        plain_label();
-    } else {
-        styled_label();
-    }
-}
-
-if (labelPosition == "topLeft") {
-    translate([1, topL - labelYOffset, H])
-        linear_extrude(height=.6)
-            render_label();
-}
-if (labelPosition == "bottomLeft") {
-    translate([0, 0, H])
-        linear_extrude(height=.6)
-            render_label();
-}
+if (part != "body")
+    placed_label(labelLayout, labelBox, H, labelStyle, labelPath, plainText, plainSize);

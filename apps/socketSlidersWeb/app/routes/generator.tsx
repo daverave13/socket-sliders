@@ -436,9 +436,9 @@ export default function Generator() {
                       </div>
                     )}
 
-                    {/* Preview Colors */}
+                    {/* Colors (shown in the preview and saved into the 3MF) */}
                     <div className="space-y-4">
-                      <Label className="text-lg">Preview Colors</Label>
+                      <Label className="text-lg">Colors</Label>
                       <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2">
                           <label
@@ -491,6 +491,12 @@ export default function Generator() {
                           Randomize
                         </Button>
                       </div>
+                      <p className="text-sm text-muted-foreground">
+                        Colors are saved in the 3MF, but only carry over in a
+                        compatible slicer such as Bambu Studio or OrcaSlicer.
+                        In other slicers the slider and label still load as
+                        separate parts, so you can assign colors yourself.
+                      </p>
                     </div>
 
                     {/* Outer Diameter */}
@@ -725,7 +731,7 @@ export default function Generator() {
                       <a href={jobStatus.downloadUrl} download>
                         <Download className="mr-2 h-5 w-5" />
                         Download{" "}
-                        {jobStatus.downloadUrl.endsWith(".zip") ? "ZIP" : "STL"}
+                        {jobStatus.downloadUrl.endsWith(".zip") ? "ZIP" : "3MF"}
                       </a>
                     </Button>
                     <Button
@@ -773,7 +779,7 @@ export default function Generator() {
 
         {/* Footer */}
         <p className="text-center text-base text-muted-foreground mt-12">
-          Generated STL files are ready for 3D printing with standard settings
+          Generated 3MF files have the slider and its label as separate colored parts, ready for multi-color printing
         </p>
       </div>
     </div>

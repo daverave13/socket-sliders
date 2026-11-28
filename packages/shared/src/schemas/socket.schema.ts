@@ -31,6 +31,18 @@ export const LabelStyleSchema = z.enum(["styled", "plain"]);
 export type LabelStyle = z.infer<typeof LabelStyleSchema>;
 
 /**
+ * Colour as #rrggbb
+ */
+export const HexColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Colour must be a #rrggbb hex value");
+
+/** Default part colours (also the preview defaults) */
+export const DEFAULT_METRIC_SOCKET_COLOR = "#4a90d9";
+export const DEFAULT_IMPERIAL_SOCKET_COLOR = "#d94a4a";
+export const DEFAULT_LABEL_COLOR = "#fcfcfc";
+
+/**
  * Measurement with value and unit
  */
 export const MeasurementSchema = z.object({
@@ -79,6 +91,9 @@ export type NominalSpec = z.infer<typeof NominalSpecSchema>;
 const BaseSocketConfigSchema = z.object({
   orientation: SocketOrientationSchema,
   outerDiameter: MeasurementSchema,
+  // Colours written into the generated 3MF (body part / label part)
+  socketColor: HexColorSchema.optional(),
+  labelColor: HexColorSchema.optional(),
 });
 
 /**

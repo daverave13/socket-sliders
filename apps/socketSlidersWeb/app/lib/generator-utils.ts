@@ -80,6 +80,9 @@ export const buildSocketConfig = (card: ConfigCardState): SocketConfig => {
       value: parseFloat(card.outerDiameter),
       unit: card.outerDiameterUnit,
     },
+    // Colours of the two parts in the generated 3MF (empty = default)
+    ...(card.socketColor ? { socketColor: card.socketColor } : {}),
+    ...(card.labelColor ? { labelColor: card.labelColor } : {}),
     ...(card.orientation === "horizontal"
       ? {
           length: {

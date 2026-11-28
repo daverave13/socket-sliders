@@ -1,3 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+allowBuilds:
+  dxf-parser-typings: false
+  esbuild: false
+  msgpackr-extract: false
+overrides:
+  ioredis: 5.9.0

@@ -48,3 +48,16 @@ openscad -o horizontal-3-8.stl horizontal-socket.scad \
 ## Customization
 
 The templates use reasonable defaults for wall thickness, base height, and other structural parameters. These can be modified in the template files if needed for specific use cases.
+
+## Label placement
+
+Label placement is shared by both templates in `label-layout.scad`: each label is
+positioned from its real bounding box and shrunk if needed so it stays on the top
+surface and clear of the socket hole.
+
+- `labels/label_bounds.scad` is generated from the DXF files — run `pnpm build:labels`
+  after adding or changing a label.
+- The generator preview uses a port of the same rules in
+  `apps/socketSlidersWeb/app/lib/label-layout.ts`. Change both together; the reference
+  values in `test/lib/label-layout.test.ts` are measured from OpenSCAD output.
+- Plain labels use Liberation Sans Bold, which must be installed where OpenSCAD runs.

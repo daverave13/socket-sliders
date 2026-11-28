@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { CSG } from "three-csg-ts";
+import { horizontalHoleLength, horizontalHoleStart } from "./label-layout";
 
 export interface VerticalSocketParams {
   socketDiameter: number; // mm
@@ -135,7 +136,7 @@ export function createVerticalSocketGeometry(
     holeDiameter / 2,
     holeDiameter / 2,
     VERTICAL.topL * 2, // long enough to cut through
-    32
+    64
   );
 
   // Position the hole
@@ -174,7 +175,7 @@ export function createHorizontalSocketGeometry(
   const { socketDiameter, socketLength, labelPosition } = params;
   const holeDiameter = socketDiameter + 0.75;
   const sliderWidth = holeDiameter + 2;
-  const holeLength = Math.min(socketLength + 3, 66);
+  const holeLength = horizontalHoleLength(socketLength);
 
   // Create extruded body
   const silhouette = createHorizontalSilhouette();
@@ -189,12 +190,11 @@ export function createHorizontalSocketGeometry(
     holeDiameter / 2,
     holeDiameter / 2,
     holeLength,
-    32
+    64
   );
 
-  // Position the hole - starts at x=6.5 or x=8.5 depending on label position
-  // For preview, use default position
-  const x0 = labelPosition === "top" ? 8 : 10;
+  // The trough starts at 6.5 or 8.5 depending on label position (as in the .scad)
+  const x0 = horizontalHoleStart(labelPosition);
   const holeMesh = new THREE.Mesh(holeGeometry);
   holeMesh.position.set(x0 + holeLength / 2, HORIZONTAL.H + 1, sliderWidth / 2);
   holeMesh.rotation.z = Math.PI / 2; // Orient along X axis

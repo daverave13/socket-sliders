@@ -4,10 +4,11 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Install OpenSCAD and build dependencies
+# Install OpenSCAD (plus the font its plain text labels use) and build dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     openscad \
+    fonts-liberation \
     python3 \
     make \
     g++ && \

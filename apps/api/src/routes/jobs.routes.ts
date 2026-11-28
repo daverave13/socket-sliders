@@ -135,8 +135,9 @@ export const jobRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
 
         // Add download URL if completed
         if (status === "completed" && job.returnvalue?.artifactPath) {
-          // Extract extension from artifact path (.stl or .zip)
-          const ext = job.returnvalue.artifactPath.endsWith(".stl") ? ".stl" : ".zip";
+          // Extract extension from artifact path (.3mf, legacy .stl, or .zip)
+          const artifactPath: string = job.returnvalue.artifactPath;
+          const ext = [".3mf", ".stl"].find((e) => artifactPath.endsWith(e)) ?? ".zip";
           response.downloadUrl = `${request.protocol}://${request.host}/artifacts/${job.id}${ext}`;
         }
 
@@ -150,7 +151,7 @@ export const jobRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
 
   /**
    * GET /api/v1/jobs/:id/download - Download job artifact
-   * Supports both .stl (single socket) and .zip (batch) artifacts
+   * Supports .3mf (single socket), legacy .stl, and .zip (batch) artifacts
    */
   app.get<{ Params: { id: string } }>(
     "/jobs/:id/download",
@@ -158,22 +159,14 @@ export const jobRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       const { id } = request.params;
 
       try {
-        // Check for STL file first (single socket result)
-        const stlPath = join(config.artifacts.dir, `${id}.stl`);
-        try {
-          await stat(stlPath);
-          return reply.sendFile(`${id}.stl`);
-        } catch {
-          // STL not found, check for ZIP
-        }
-
-        // Check for ZIP file (batch result or legacy)
-        const zipPath = join(config.artifacts.dir, `${id}.zip`);
-        try {
-          await stat(zipPath);
-          return reply.sendFile(`${id}.zip`);
-        } catch {
-          // ZIP not found either
+        // Single socket results are .3mf (.stl for older jobs); batches are .zip
+        for (const ext of [".3mf", ".stl", ".zip"]) {
+          try {
+            await stat(join(config.artifacts.dir, `${id}${ext}`));
+            return reply.sendFile(`${id}${ext}`);
+          } catch {
+            // Not this type, try the next
+          }
         }
 
         return reply.code(404).send({

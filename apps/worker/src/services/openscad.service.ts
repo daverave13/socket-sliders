@@ -5,11 +5,18 @@ import { promisify } from "util";
 import archiver from "archiver";
 import { createWriteStream } from "fs";
 import { stat } from "fs/promises";
+
+/** The separately rendered parts of a slider */
+type SliderPart = "body" | "label";
 import {
   type SocketConfig,
   toMillimeters,
   formatNominalLabel,
+  DEFAULT_METRIC_SOCKET_COLOR,
+  DEFAULT_IMPERIAL_SOCKET_COLOR,
+  DEFAULT_LABEL_COLOR,
 } from "@socketsliders/shared";
+import { build3mf } from "./threemf.js";
 import { config } from "../config.js";
 import { logger } from "../logger.js";
 
@@ -17,9 +24,11 @@ const execAsync = promisify(exec);
 
 export class OpenSCADService {
   /**
-   * Process a batch job: generate multiple STLs
-   * - Single socket: returns raw .stl file
-   * - Multiple sockets: returns .zip with all STLs + metadata
+   * Process a batch job: generate one 3MF per socket.
+   * Each 3MF holds the slider as a single object with two parts (body and
+   * label), each with its own colour.
+   * - Single socket: returns the raw .3mf file
+   * - Multiple sockets: returns .zip with all 3MFs + metadata
    */
   async processBatchJob(jobId: string, socketConfigs: SocketConfig[]): Promise<string> {
     const workspaceDir = join(config.openscad.workspaceDir, jobId);
@@ -29,25 +38,24 @@ export class OpenSCADService {
       await mkdir(workspaceDir, { recursive: true });
       logger.info({ jobId, workspaceDir, count: socketConfigs.length }, "Created batch workspace");
 
-      // Generate all STLs
-      const stlFiles: { path: string; config: SocketConfig }[] = [];
+      // Generate all models
+      const modelFiles: { path: string; config: SocketConfig }[] = [];
       for (let i = 0; i < socketConfigs.length; i++) {
         const socketConfig = socketConfigs[i];
-        const stlFile = await this.executeOpenSCAD(workspaceDir, socketConfig, `${jobId}-${i}`);
-        await this.validateSTL(stlFile);
-        stlFiles.push({ path: stlFile, config: socketConfig });
-        logger.info({ jobId, index: i, stlFile }, "Generated STL");
+        const modelFile = await this.generate3mf(workspaceDir, socketConfig, `${jobId}-${i}`);
+        modelFiles.push({ path: modelFile, config: socketConfig });
+        logger.info({ jobId, index: i, modelFile }, "Generated 3MF");
       }
 
       let artifactPath: string;
 
-      if (stlFiles.length === 1) {
-        // Single socket: just copy the STL directly
-        artifactPath = await this.moveStlToArtifacts(stlFiles[0].path, stlFiles[0].config, jobId);
-        logger.info({ jobId, artifactPath }, "Single STL artifact stored");
+      if (modelFiles.length === 1) {
+        // Single socket: store the 3MF directly
+        artifactPath = await this.moveToArtifacts(modelFiles[0].path, jobId, ".3mf");
+        logger.info({ jobId, artifactPath }, "Single 3MF artifact stored");
       } else {
         // Multiple sockets: create ZIP
-        const zipPath = await this.createBatchZipArchive(jobId, stlFiles);
+        const zipPath = await this.createBatchZipArchive(jobId, modelFiles);
         artifactPath = await this.moveToArtifacts(zipPath, jobId, ".zip");
         logger.info({ jobId, artifactPath }, "Batch ZIP artifact stored");
       }
@@ -61,39 +69,41 @@ export class OpenSCADService {
   }
 
   /**
-   * Process a single socket job: generate SCAD, execute OpenSCAD, create ZIP
-   * @deprecated Use processBatchJob with single-item array instead
+   * Render the body and the label separately and combine them into one 3MF
+   * with two coloured parts.
    */
-  async processJob(jobId: string, socketConfig: SocketConfig): Promise<string> {
-    const workspaceDir = join(config.openscad.workspaceDir, jobId);
+  private async generate3mf(
+    workspaceDir: string,
+    socketConfig: SocketConfig,
+    name: string
+  ): Promise<string> {
+    const [bodyStl, labelStl] = await Promise.all(
+      (["body", "label"] as const).map(async (part) => {
+        const stlFile = await this.executeOpenSCAD(workspaceDir, socketConfig, `${name}-${part}`, part);
+        await this.validateSTL(stlFile);
+        return readFile(stlFile, "utf8");
+      })
+    );
 
-    try {
-      // Create isolated workspace
-      await mkdir(workspaceDir, { recursive: true });
-      logger.info({ jobId, workspaceDir }, "Created workspace");
+    const title = `Socket slider ${formatNominalLabel(socketConfig)} (${socketConfig.orientation})`;
+    const data = build3mf(title, [
+      {
+        name: "Slider",
+        color:
+          socketConfig.socketColor ??
+          (socketConfig.isMetric ? DEFAULT_METRIC_SOCKET_COLOR : DEFAULT_IMPERIAL_SOCKET_COLOR),
+        stl: bodyStl,
+      },
+      {
+        name: "Label",
+        color: socketConfig.labelColor ?? DEFAULT_LABEL_COLOR,
+        stl: labelStl,
+      },
+    ]);
 
-      // Execute OpenSCAD directly with -D parameters
-      const stlFile = await this.executeOpenSCAD(workspaceDir, socketConfig, jobId);
-      logger.info({ jobId, stlFile }, "OpenSCAD execution completed");
-
-      // Validate STL output
-      await this.validateSTL(stlFile);
-      logger.info({ jobId, stlFile }, "STL validation passed");
-
-      // Create ZIP archive
-      const zipPath = await this.createZipArchive(jobId, stlFile, socketConfig);
-      logger.info({ jobId, zipPath }, "ZIP archive created");
-
-      // Move to artifacts directory
-      const artifactPath = await this.moveToArtifacts(zipPath, jobId);
-      logger.info({ jobId, artifactPath }, "Artifact stored");
-
-      return artifactPath;
-    } finally {
-      // Cleanup workspace
-      await rm(workspaceDir, { recursive: true, force: true });
-      logger.info({ jobId }, "Workspace cleaned up");
-    }
+    const modelFile = join(workspaceDir, `${name}.3mf`);
+    await writeFile(modelFile, data);
+    return modelFile;
   }
 
   /**
@@ -145,19 +155,21 @@ export class OpenSCADService {
   }
 
   /**
-   * Execute OpenSCAD CLI to generate STL
+   * Execute OpenSCAD CLI to generate the STL of one part of the slider
    */
   private async executeOpenSCAD(
     workspaceDir: string,
     socketConfig: SocketConfig,
-    jobId: string
+    name: string,
+    part: SliderPart
   ): Promise<string> {
-    const stlFile = join(workspaceDir, `${jobId}.stl`);
+    const stlFile = join(workspaceDir, `${name}.stl`);
     const templateName = `${socketConfig.orientation}-socket.scad`;
     const templatePath = join(config.openscad.templatesDir, templateName);
 
     // Build -D parameter flags
     const paramFlags = this.buildOpenSCADParams(socketConfig);
+    paramFlags.push(`-D`, `part=\\"${part}\\"`);
 
     const command = [
       config.openscad.executable,
@@ -221,57 +233,11 @@ export class OpenSCADService {
   }
 
   /**
-   * Create ZIP archive with STL and metadata
-   */
-  private async createZipArchive(
-    jobId: string,
-    stlFile: string,
-    socketConfig: SocketConfig
-  ): Promise<string> {
-    const zipPath = join(config.openscad.workspaceDir, jobId, `${jobId}.zip`);
-    const output = createWriteStream(zipPath);
-    const archive = archiver("zip", { zlib: { level: 9 } });
-
-    return new Promise((resolve, reject) => {
-      output.on("close", () => {
-        logger.debug({ zipPath, size: archive.pointer() }, "ZIP created");
-        resolve(zipPath);
-      });
-
-      archive.on("error", (err) => {
-        logger.error({ err }, "ZIP creation failed");
-        reject(err);
-      });
-
-      archive.pipe(output);
-
-      // Add STL file with descriptive name
-      const stlFilename = `socket-${
-        socketConfig.orientation
-      }-${formatNominalLabel(socketConfig).replace(/[^a-zA-Z0-9]/g, "_")}.stl`;
-      archive.file(stlFile, { name: stlFilename });
-
-      // Add metadata JSON
-      const metadata = {
-        jobId,
-        generatedAt: new Date().toISOString(),
-        socketConfig,
-        generator: "SocketSliders v1.0",
-      };
-      archive.append(JSON.stringify(metadata, null, 2), {
-        name: "metadata.json",
-      });
-
-      archive.finalize();
-    });
-  }
-
-  /**
-   * Create ZIP archive with multiple STLs and metadata (for batch jobs)
+   * Create ZIP archive with multiple 3MFs and metadata (for batch jobs)
    */
   private async createBatchZipArchive(
     jobId: string,
-    stlFiles: { path: string; config: SocketConfig }[]
+    modelFiles: { path: string; config: SocketConfig }[]
   ): Promise<string> {
     const zipPath = join(config.openscad.workspaceDir, jobId, `${jobId}.zip`);
     const output = createWriteStream(zipPath);
@@ -279,7 +245,7 @@ export class OpenSCADService {
 
     return new Promise((resolve, reject) => {
       output.on("close", () => {
-        logger.debug({ zipPath, size: archive.pointer(), count: stlFiles.length }, "Batch ZIP created");
+        logger.debug({ zipPath, size: archive.pointer(), count: modelFiles.length }, "Batch ZIP created");
         resolve(zipPath);
       });
 
@@ -290,19 +256,19 @@ export class OpenSCADService {
 
       archive.pipe(output);
 
-      // Add each STL file with descriptive name
-      for (const { path, config: socketConfig } of stlFiles) {
-        const stlFilename = `socket-${
+      // Add each 3MF file with descriptive name
+      for (const { path, config: socketConfig } of modelFiles) {
+        const modelFilename = `socket-${
           socketConfig.orientation
-        }-${formatNominalLabel(socketConfig).replace(/[^a-zA-Z0-9]/g, "_")}.stl`;
-        archive.file(path, { name: stlFilename });
+        }-${formatNominalLabel(socketConfig).replace(/[^a-zA-Z0-9]/g, "_")}.3mf`;
+        archive.file(path, { name: modelFilename });
       }
 
       // Add metadata JSON
       const metadata = {
         jobId,
         generatedAt: new Date().toISOString(),
-        socketConfigs: stlFiles.map(f => f.config),
+        socketConfigs: modelFiles.map(f => f.config),
         generator: "SocketSliders v1.0",
       };
       archive.append(JSON.stringify(metadata, null, 2), {
@@ -311,25 +277,6 @@ export class OpenSCADService {
 
       archive.finalize();
     });
-  }
-
-  /**
-   * Move a single STL to artifacts directory
-   */
-  private async moveStlToArtifacts(
-    stlPath: string,
-    socketConfig: SocketConfig,
-    jobId: string
-  ): Promise<string> {
-    await mkdir(config.openscad.artifactsDir, { recursive: true });
-
-    const artifactPath = join(config.openscad.artifactsDir, `${jobId}.stl`);
-
-    // Read and write to move across potential mount boundaries
-    const stlData = await readFile(stlPath);
-    await writeFile(artifactPath, stlData);
-
-    return artifactPath;
   }
 
   /**

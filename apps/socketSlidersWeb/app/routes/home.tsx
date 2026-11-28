@@ -113,7 +113,7 @@ export default function Home() {
               <CardTitle>Batch Generation</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Generate multiple socket holders at once. Download individual STL
+              Generate multiple socket holders at once. Download individual 3MF
               files or a complete ZIP archive ready for your slicer.
             </CardContent>
           </Card>
@@ -155,7 +155,7 @@ export default function Home() {
               </div>
               <h3 className="text-lg font-semibold mb-2">3. Download</h3>
               <p className="text-muted-foreground">
-                Download print-ready STL files and send them straight to your 3D
+                Download print-ready 3MF files and send them straight to your 3D
                 printer slicer.
               </p>
             </div>

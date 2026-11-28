@@ -5,7 +5,17 @@ import * as THREE from "three";
 import {
   createVerticalSocketGeometry,
   createHorizontalSocketGeometry,
+  getTopSurfaceHeight,
 } from "~/lib/socket-geometry";
+import {
+  LABEL_DEPTH,
+  PLAIN_SIZE_IMPERIAL,
+  PLAIN_SIZE_METRIC,
+  TEXT_EM,
+  plainLabelBox,
+  sliderLabelPlacement,
+  type LabelBox,
+} from "~/lib/label-layout";
 import type {
   LabelPosition,
   HorizontalLabelPosition,
@@ -36,6 +46,9 @@ interface LabelGeometryMap {
 }
 
 const labelGeometry = labelGeometryData as unknown as LabelGeometryMap;
+
+// Subset (digits, "m", "/") of the font OpenSCAD uses for plain labels
+const PLAIN_LABEL_FONT_URL = "/fonts/LiberationSans-Bold-labels.ttf";
 
 // Convert label text to geometry key
 // "10mm" -> "10mm"
@@ -86,23 +99,14 @@ function SocketMesh({
   socketColor?: string;
 }) {
   const geometry = useMemo(() => {
-    // Clamp values to valid ranges
-    const clampedDiameter = Math.max(5, Math.min(28, socketDiameter || 15));
-    const clampedLength = Math.max(20, Math.min(67, socketLength || 50));
-
     if (orientation === "vertical") {
-      return createVerticalSocketGeometry({ socketDiameter: clampedDiameter });
-    } else {
-      if (labelPosition !== "top" && labelPosition !== "bottom") {
-        labelPosition = "top";
-      }
-
-      return createHorizontalSocketGeometry({
-        socketDiameter: clampedDiameter,
-        socketLength: clampedLength,
-        labelPosition: labelPosition,
-      });
+      return createVerticalSocketGeometry({ socketDiameter });
     }
+    return createHorizontalSocketGeometry({
+      socketDiameter,
+      socketLength,
+      labelPosition: labelPosition === "top" ? "top" : "bottom",
+    });
   }, [orientation, socketDiameter, socketLength, labelPosition]);
 
   const defaultColor = metric ? "#4a90d9" : "#d94a4a";
@@ -140,17 +144,17 @@ function pointInPolygon(
   return inside;
 }
 
-// Target height for labels (metric labels are ~7mm, scale imperial to match)
-const TARGET_LABEL_HEIGHT = 6;
-
-// DXF-based extruded label component
+// DXF-based extruded label. Raw DXF coordinates are scaled by `scale` and the
+// label's own origin is placed at `position` (same transform as the .scad).
 function DXFLabel({
   labelKey,
   position,
+  scale,
   labelColor = "#fcfcfc",
 }: {
   labelKey: string;
   position: [number, number, number];
+  scale: number;
   labelColor?: string;
 }) {
   const geometry = useMemo(() => {
@@ -163,59 +167,36 @@ function DXFLabel({
 
     if (outerPaths.length === 0) return null;
 
-    // Calculate scale to normalize label height
-    const labelScale = TARGET_LABEL_HEIGHT / data.bounds.height;
-
-    // Create shapes from outer paths
     const shapes: THREE.Shape[] = [];
 
     for (const pathData of outerPaths) {
-      const shape = new THREE.Shape();
       const points = pathData.points;
-
       if (points.length < 3) continue;
 
-      // Scale and move to first point
-      shape.moveTo(points[0][0] * labelScale, points[0][1] * labelScale);
-
-      // Draw lines to remaining points (scaled)
+      const shape = new THREE.Shape();
+      shape.moveTo(points[0][0], points[0][1]);
       for (let i = 1; i < points.length; i++) {
-        shape.lineTo(points[i][0] * labelScale, points[i][1] * labelScale);
+        shape.lineTo(points[i][0], points[i][1]);
       }
-
-      // Close the shape
       shape.closePath();
 
       // Only add holes that are contained within this shape
       for (const holeData of holePaths) {
-        // Check if hole centroid is inside this shape
-        const holeCentroid: [number, number] = [
-          holeData.points.reduce((s, p) => s + p[0], 0) /
-            holeData.points.length,
-          holeData.points.reduce((s, p) => s + p[1], 0) /
-            holeData.points.length,
-        ];
+        const holePoints = holeData.points;
+        if (holePoints.length < 3) continue;
 
+        const holeCentroid: [number, number] = [
+          holePoints.reduce((s, p) => s + p[0], 0) / holePoints.length,
+          holePoints.reduce((s, p) => s + p[1], 0) / holePoints.length,
+        ];
         if (!pointInPolygon(holeCentroid, points)) continue;
 
         const holePath = new THREE.Path();
-        const holePoints = holeData.points;
-
-        if (holePoints.length < 3) continue;
-
-        // Scale hole points
-        holePath.moveTo(
-          holePoints[0][0] * labelScale,
-          holePoints[0][1] * labelScale,
-        );
+        holePath.moveTo(holePoints[0][0], holePoints[0][1]);
         for (let i = 1; i < holePoints.length; i++) {
-          holePath.lineTo(
-            holePoints[i][0] * labelScale,
-            holePoints[i][1] * labelScale,
-          );
+          holePath.lineTo(holePoints[i][0], holePoints[i][1]);
         }
         holePath.closePath();
-
         shape.holes.push(holePath);
       }
 
@@ -224,49 +205,42 @@ function DXFLabel({
 
     if (shapes.length === 0) return null;
 
-    // Create extruded geometry
-    const extrudeSettings: THREE.ExtrudeGeometryOptions = {
-      depth: 0.6,
+    return new THREE.ExtrudeGeometry(shapes, {
+      depth: LABEL_DEPTH,
       bevelEnabled: false,
-    };
-
-    const geo = new THREE.ExtrudeGeometry(shapes, extrudeSettings);
-
-    // Center the geometry
-    geo.computeBoundingBox();
-    const center = new THREE.Vector3();
-    geo.boundingBox!.getCenter(center);
-    geo.translate(-center.x, -center.y, 0);
-
-    return geo;
+    });
   }, [labelKey]);
 
   if (!geometry) return null;
 
   return (
-    <mesh geometry={geometry} position={position}>
+    <mesh geometry={geometry} position={position} scale={[scale, scale, 1]}>
       <meshStandardMaterial color={labelColor} />
     </mesh>
   );
 }
 
-// Text fallback component
+// Plain text label: same font, size and baseline origin as OpenSCAD's
+// text(halign="left", valign="baseline", font="Liberation Sans:style=Bold")
 function TextLabel({
   text,
   position,
+  fontSize,
   labelColor = "#fcfcfc",
 }: {
   text: string;
   position: [number, number, number];
+  fontSize: number;
   labelColor?: string;
 }) {
   return (
     <Text
       position={position}
-      fontSize={5}
+      font={PLAIN_LABEL_FONT_URL}
+      fontSize={fontSize}
       color={labelColor}
-      anchorX="center"
-      anchorY="middle"
+      anchorX="left"
+      anchorY="bottom-baseline"
       rotation={[0, 0, 0]}
     >
       {text}
@@ -274,87 +248,94 @@ function TextLabel({
   );
 }
 
-// Label component with DXF geometry support and text fallback
+// Label component with DXF geometry support and text fallback.
+// Placement comes from ~/lib/label-layout, a port of templates/label-layout.scad.
 function SocketLabel({
   text,
   position,
   orientation,
   socketDiameter,
+  socketLength,
+  metric,
   labelStyle = "styled",
   labelColor = "#fcfcfc",
 }: {
   text: string;
-  position?: LabelPosition | HorizontalLabelPosition;
+  position: LabelPosition | HorizontalLabelPosition;
   orientation: "vertical" | "horizontal";
   socketDiameter: number;
+  socketLength: number;
+  metric: boolean;
   labelStyle?: LabelStyle;
   labelColor?: string;
 }) {
-  const sliderWidth = socketDiameter + 0.75 + 2;
   const labelKey = labelTextToKey(text);
-  const hasGeometry = labelKey && labelGeometry[labelKey];
+  const dxf = labelKey ? labelGeometry[labelKey] : undefined;
+  // Fall back to plain text when there is no DXF geometry for this label
+  const plain = labelStyle === "plain" || !dxf;
+  // The .scad templates print imperial plain labels without the inch mark
+  const plainText = text.replace(/"$/, "");
+  const plainSize = metric ? PLAIN_SIZE_METRIC : PLAIN_SIZE_IMPERIAL;
 
-  // Calculate label position based on orientation and position setting
-  const labelPos = useMemo(() => {
-    if (orientation === "vertical") {
-      const topL = 41.5;
-      const H = 13.05;
-      const halfWidth = sliderWidth / 2;
-      const halfLength = topL / 2;
-      // Position mapping for vertical sockets
-      // After rotation, X becomes depth, Y becomes length, Z becomes height
-      const positions: Record<LabelPosition, [number, number, number]> = {
-        topLeft: [-halfWidth + 6, halfLength - 3, H / 2 + 0.3],
-        bottomLeft: [-halfWidth + 6, -halfLength + 3, H / 2 + 0.3],
-      };
+  const placement = useMemo(() => {
+    if (!text) return null;
+    const box: LabelBox = plain
+      ? plainLabelBox(plainText, plainSize)
+      : {
+          minX: dxf!.bounds.minX,
+          minY: dxf!.bounds.minY,
+          width: dxf!.bounds.width,
+          height: dxf!.bounds.height,
+        };
+    return sliderLabelPlacement({
+      orientation,
+      socketDiameter,
+      socketLength,
+      position,
+      metric,
+      plain,
+      box,
+    });
+  }, [
+    text,
+    plain,
+    plainText,
+    plainSize,
+    dxf,
+    orientation,
+    socketDiameter,
+    socketLength,
+    position,
+    metric,
+  ]);
 
-      return positions[(position as LabelPosition) || "topLeft"];
-    } else {
-      const topL = 83.5;
-      const H = 13.05;
+  if (!placement) return null;
 
-      // Horizontal socket label positions (top or bottom)
-      if (position === "top") {
-        return [0, topL / 2 - 5, H / 2 + 0.3] as [number, number, number];
-      } else {
-        return [0, -topL / 2 + 5, H / 2 + 0.3] as [number, number, number];
-      }
-    }
-  }, [orientation, position, sliderWidth, text]);
+  // The slider mesh is centred on its bounding box; its top surface is at
+  // z = H / 2 and spans sliderWidth (x) by topL (y).
+  const x = placement.originX - placement.sliderWidth / 2;
+  const y = placement.originY - placement.topL / 2;
+  const topZ = getTopSurfaceHeight(orientation) / 2;
 
-  if (!text) return null;
-
-  // Use plain text if requested
-  if (labelStyle === "plain") {
-    // Adjust position based on text length
-    // length === 3 -> 1
-    // length === 4 -> 0
-    // length === 5 -> -1
-    let margin = 0;
-    if (text.length === 3) margin = 1;
-    else if (text.length === 5) margin = -1;
-    const plainPos: [number, number, number] = [
-      labelPos[0] - margin,
-      labelPos[1],
-      labelPos[2],
-    ];
+  if (plain) {
     return (
-      <TextLabel text={text} position={plainPos} labelColor={labelColor} />
-    );
-  }
-
-  // Use DXF geometry if available, otherwise fall back to text
-  if (hasGeometry) {
-    return (
-      <DXFLabel
-        labelKey={labelKey}
-        position={labelPos}
+      <TextLabel
+        text={plainText}
+        position={[x, y, topZ + LABEL_DEPTH + 0.02]}
+        fontSize={TEXT_EM * plainSize * placement.scale}
         labelColor={labelColor}
       />
     );
   }
 
-  return <TextLabel text={text} position={labelPos} labelColor={labelColor} />;
+  return (
+    <DXFLabel
+      labelKey={labelKey}
+      position={[x, y, topZ]}
+      scale={placement.scale}
+      labelColor={labelColor}
+    />
+  );
 }
 
 // Loading fallback
@@ -381,12 +362,30 @@ export function SocketPreview({
   // Don't render if we don't have valid diameter
   const hasValidDiameter = socketDiameter && socketDiameter > 0;
 
+  // Normalise once so the mesh and the label are laid out from the same
+  // values (same limits and defaults as the .scad templates).
+  const diameter = Math.max(5, Math.min(28, socketDiameter || 15));
+  const length = Math.max(20, Math.min(67, socketLength || 50));
+  const position: LabelPosition | HorizontalLabelPosition =
+    orientation === "vertical"
+      ? labelPosition === "bottomLeft"
+        ? "bottomLeft"
+        : "topLeft"
+      : labelPosition === "top"
+        ? "top"
+        : "bottom";
+
   return (
     <div
       className={`w-full ${orientation === "vertical" ? "h-96" : "h-[500px]"} bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden`}
     >
+      {/* Keyed so the camera resets to frame the (much longer) horizontal slider */}
       <Canvas
-        camera={{ position: [40, 30, 40], fov: 50 }}
+        key={orientation}
+        camera={{
+          position: orientation === "vertical" ? [40, 30, 40] : [70, 52, 70],
+          fov: 50,
+        }}
         gl={{ antialias: true }}
       >
         <ambientLight intensity={0.5} />
@@ -399,17 +398,19 @@ export function SocketPreview({
               <group>
                 <SocketMesh
                   orientation={orientation}
-                  socketDiameter={socketDiameter}
-                  socketLength={socketLength}
-                  labelPosition={labelPosition}
+                  socketDiameter={diameter}
+                  socketLength={length}
+                  labelPosition={position}
                   metric={metric}
                   socketColor={socketColor}
                 />
                 <SocketLabel
                   text={labelText}
-                  position={labelPosition}
+                  position={position}
                   orientation={orientation}
-                  socketDiameter={socketDiameter}
+                  socketDiameter={diameter}
+                  socketLength={length}
+                  metric={metric}
                   labelStyle={labelStyle}
                   labelColor={labelColor}
                 />
@@ -428,7 +429,7 @@ export function SocketPreview({
           )}
         </Suspense>
 
-        <OrbitControls enablePan={false} minDistance={20} maxDistance={100} />
+        <OrbitControls enablePan={false} minDistance={20} maxDistance={160} />
       </Canvas>
     </div>
   );

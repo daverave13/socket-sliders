@@ -11,6 +11,11 @@ holeLength = min(socketLength + 3, 70.5);
 assert(socketLength < 67, "socketLength must be less than 67");
 assert(socketLength > 0, "socketLength must be greater than 0");
 
+// Which geometry to output: "all", or "body" / "label" on their own so the
+// two can be exported as separate parts (and printed in different colours).
+part = "all";
+assert(part == "all" || part == "body" || part == "label", "part must be \"all\", \"body\" or \"label\"");
+
 // label parameters, user EITHER labelNumerator/Denominator OR labelMetric
 labelPosition = "bottom";
 labelNumerator = 7; // expected parameter (required for imperial)
@@ -53,6 +58,9 @@ hole_z = sliderWidth/2;
 
 hole_len = topL;
 
+// Where the socket trough starts along the slider; leaves the label's end free
+holeStart = labelPosition == "top" ? 6.5 : 8.5;
+
 module silhouette_2d() {
   cx = topL/2;
   bottomTrim = (topL - bottomL)/2;
@@ -84,9 +92,7 @@ module body() {
 }
 
 module hole_through_length() {
-  x0 = labelPosition == "top" ? 6.5 : 8.5 ;
-
-  translate([x0, hole_y, hole_z])
+  translate([holeStart, hole_y, hole_z])
     rotate([0, 90, 0])
       cylinder(h=holeLength, d=holeDiameter, center=false);
 }
@@ -100,37 +106,26 @@ module model() {
 }
 
 // Make Y become Z (so "height" is up)
-rotate([90, 0, 90])
-    model();
+if (part != "label")
+    rotate([90, 0, 90])
+        model();
+
+// ---- Label ----
+// Placement rules live in label-layout.scad (shared with the web preview).
+include <label-layout.scad>
 
 labelPath = str("./labels/", labelFile);
-labelXOffset = isLabelMetric() ? len(str(labelMetric)) * 2.5 : len(str(labelNumerator)) + len(str(labelDenominator)) + .5;
-labelYOffset = isLabelMetric() ? 17 : 17;
+isPlain = labelStyle == "plain";
+plainText = isLabelMetric() ? str(labelMetric, "mm") : labelText;
+plainSize = isLabelMetric() ? PLAIN_SIZE_METRIC : PLAIN_SIZE_IMPERIAL;
 
-scaleFactor = isLabelMetric() ? .8 : .4;
-plainTextSize = isLabelMetric() ? 5 : 4;
+labelBox = isPlain
+    ? plain_label_box(plainText, plainSize)
+    : styled_label_box(isLabelMetric() ? str(labelMetric, "mm") : str(labelNumerator, "_over_", labelDenominator));
+labelScale = isPlain ? 1 : isLabelMetric() ? STYLED_SCALE_METRIC : STYLED_SCALE_IMPERIAL_HORIZONTAL;
 
-// Module to render DXF-based styled label
-module styled_label() {
-    scale(scaleFactor)
-        import(labelPath);
-}
+// Top surface is sliderWidth (X) by topL (Y); the trough runs from holeStart
+labelLayout = horizontal_label_layout(labelBox, labelScale, sliderWidth, topL, holeStart, holeLength, labelPosition);
 
-// Module to render plain text label
-module plain_label() {
-    displayText = isLabelMetric() ? str(labelMetric, "mm") : labelText;
-    text(displayText, size=plainTextSize, halign="left", valign="bottom", font="Liberation Sans:style=Bold");
-}
-
-// Module to render the appropriate label type
-module render_label() {
-    if (labelStyle == "plain") {
-        plain_label();
-    } else {
-        styled_label();
-    }
-}
-
-translate([sliderWidth/2 - labelXOffset, labelPosition == "top" ? topL - labelYOffset/2 : 0, H])
-    linear_extrude(height=.6)
-        render_label();
+if (part != "body")
+    placed_label(labelLayout, labelBox, H, labelStyle, labelPath, plainText, plainSize);

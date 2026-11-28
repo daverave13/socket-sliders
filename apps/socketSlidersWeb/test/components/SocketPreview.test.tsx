@@ -44,6 +44,7 @@ vi.mock("~/lib/socket-geometry", () => ({
   createHorizontalSocketGeometry: vi.fn(() => ({
     attributes: { position: { count: 100 } },
   })),
+  getTopSurfaceHeight: vi.fn(() => 13.05),
 }));
 
 describe("SocketPreview", () => {

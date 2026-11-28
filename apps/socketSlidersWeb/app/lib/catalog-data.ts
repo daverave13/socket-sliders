@@ -6,6 +6,7 @@ export interface CatalogItem {
   category: "rail" | "slider";
   description: string;
   stlPath: string;
+  /** MakerWorld link; empty string until the model is published. */
   downloadUrl: string;
 }
 

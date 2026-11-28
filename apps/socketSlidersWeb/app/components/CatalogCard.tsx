@@ -1,4 +1,4 @@
-import { useMemo, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { Canvas, useLoader } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -6,7 +6,8 @@ import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
-import { ExternalLink, Box } from "lucide-react";
+import { Link } from "react-router";
+import { ExternalLink, Box, Wand2 } from "lucide-react";
 import type { CatalogItem } from "~/lib/catalog-data";
 
 function STLPreview({ stlPath }: { stlPath: string }) {
@@ -37,11 +38,36 @@ function LoadingFallback() {
   );
 }
 
+// Browsers cap active WebGL contexts (~16 in Chrome) and drop the oldest when
+// exceeded, so only mount a card's Canvas while it is on or near the screen.
+function useNearViewport<T extends Element>(rootMargin = "200px") {
+  const ref = useRef<T>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(entry.isIntersecting),
+      { rootMargin }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rootMargin]);
+
+  return [ref, visible] as const;
+}
+
 interface CatalogCardProps {
   item: CatalogItem;
 }
 
 export function CatalogCard({ item }: CatalogCardProps) {
+  const [previewRef, previewVisible] = useNearViewport<HTMLDivElement>();
+
   return (
     <Card className="bg-card/90 backdrop-blur-sm overflow-hidden flex flex-col h-full">
       <CardHeader>
@@ -60,37 +86,57 @@ export function CatalogCard({ item }: CatalogCardProps) {
 
       <CardContent className="pt-0 flex flex-col flex-1">
         {/* 3D Preview */}
-        <div className="h-64 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden">
-          <Canvas
-            camera={{ position: [80, 60, 80], fov: 50 }}
-            gl={{ antialias: true }}
-          >
-            <ambientLight intensity={0.5} />
-            <directionalLight position={[10, 10, 5]} intensity={1} />
-            <directionalLight position={[-10, -10, -5]} intensity={0.3} />
+        <div
+          ref={previewRef}
+          className="h-64 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden"
+        >
+          {previewVisible && (
+            <Canvas
+              camera={{ position: [80, 60, 80], fov: 50 }}
+              gl={{ antialias: true }}
+            >
+              <ambientLight intensity={0.5} />
+              <directionalLight position={[10, 10, 5]} intensity={1} />
+              <directionalLight position={[-10, -10, -5]} intensity={0.3} />
 
-            <Suspense fallback={<LoadingFallback />}>
-              <STLPreview stlPath={item.stlPath} />
-            </Suspense>
+              <Suspense fallback={<LoadingFallback />}>
+                <STLPreview stlPath={item.stlPath} />
+              </Suspense>
 
-            <OrbitControls
-              enablePan={false}
-              minDistance={30}
-              maxDistance={200}
-            />
-          </Canvas>
+              <OrbitControls
+                enablePan={false}
+                minDistance={30}
+                maxDistance={200}
+              />
+            </Canvas>
+          )}
         </div>
 
         {/* Description */}
         <p className="text-muted-foreground mt-4 flex-1">{item.description}</p>
 
         {/* Download Button */}
-        <Button asChild className="w-full mt-4">
-          <a href={item.downloadUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="mr-2 h-4 w-4" />
-            View on MakerWorld
-          </a>
-        </Button>
+        {item.downloadUrl ? (
+          <Button asChild className="w-full mt-4">
+            <a href={item.downloadUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-2 h-4 w-4" />
+              View on MakerWorld
+            </a>
+          </Button>
+        ) : (
+          <>
+            <Button variant="outline" className="w-full mt-4" disabled>
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Coming soon to MakerWorld
+            </Button>
+            <Button asChild variant="secondary" className="w-full mt-2">
+              <Link to="/generators">
+                <Wand2 className="mr-2 h-4 w-4" />
+                Customize in Generator
+              </Link>
+            </Button>
+          </>
+        )}
       </CardContent>
     </Card>
   );

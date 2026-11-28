@@ -6,6 +6,8 @@
     "packages/*"
   ],
   "scripts": {
+    "start": "./scripts/start.sh",
+    "start:all-docker": "./scripts/start.sh --docker",
     "dev:web": "pnpm --filter socketslidersweb dev",
     "dev:api": "pnpm --filter @socketsliders/api dev",
     "dev:worker": "pnpm --filter @socketsliders/worker dev",
@@ -13,13 +15,9 @@
     "dev:backend": "concurrently -n redis,api,worker -c blue,green,yellow \"pnpm dev:redis\" \"pnpm dev:api\" \"pnpm dev:worker\"",
     "build:web": "pnpm --filter socketslidersweb build",
     "build:labels": "tsx scripts/build-label-geometry.ts",
+    "catalog:sliders": "tsx scripts/generate-catalog-sliders.mjs",
     "build:docker": "docker compose -f docker/docker-compose.yaml build",
     "start:docker": "docker compose -f docker/docker-compose.yaml up"
-  },
-  "pnpm": {
-    "overrides": {
-      "ioredis": "5.9.0"
-    }
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

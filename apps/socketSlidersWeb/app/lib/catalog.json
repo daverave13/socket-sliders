@@ -46,5 +46,189 @@
     "description": "Six-unit Gridfinity rail for socket sliders. Maximum length for comprehensive socket organization.",
     "stlPath": "/STL/gridfinity - rail 1x6.stl",
     "downloadUrl": "https://makerworld.com/en/models/2226923-socket-slider-rail-1x6#profileId-2422392"
+  },
+  {
+    "id": "slider-vertical-8mm",
+    "name": "Vertical Slider 8mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 8mm. Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-8mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-9mm",
+    "name": "Vertical Slider 9mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 9mm. Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-9mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-10mm",
+    "name": "Vertical Slider 10mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 10mm. Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-10mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-11mm",
+    "name": "Vertical Slider 11mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 11mm. Fits sockets up to 17.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-11mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-12mm",
+    "name": "Vertical Slider 12mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 12mm. Fits sockets up to 18.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-12mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-13mm",
+    "name": "Vertical Slider 13mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 13mm. Fits sockets up to 19.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-13mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-14mm",
+    "name": "Vertical Slider 14mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 14mm. Fits sockets up to 20.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-14mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-15mm",
+    "name": "Vertical Slider 15mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 15mm. Fits sockets up to 21.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-15mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-16mm",
+    "name": "Vertical Slider 16mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 16mm. Fits sockets up to 22.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-16mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-17mm",
+    "name": "Vertical Slider 17mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 17mm. Fits sockets up to 23.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-17mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-18mm",
+    "name": "Vertical Slider 18mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 18mm. Fits sockets up to 24.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-18mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-19mm",
+    "name": "Vertical Slider 19mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 19mm. Fits sockets up to 25.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-19mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-21mm",
+    "name": "Vertical Slider 21mm",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 21mm. Fits sockets up to 28.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-21mm.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-1-4in",
+    "name": "Vertical Slider 1/4\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 1/4\". Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-1-4in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-5-16in",
+    "name": "Vertical Slider 5/16\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 5/16\". Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-5-16in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-11-32in",
+    "name": "Vertical Slider 11/32\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 11/32\". Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-11-32in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-3-8in",
+    "name": "Vertical Slider 3/8\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 3/8\". Fits sockets up to 17.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-3-8in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-13-32in",
+    "name": "Vertical Slider 13/32\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 13/32\". Fits sockets up to 17.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-13-32in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-7-16in",
+    "name": "Vertical Slider 7/16\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 7/16\". Fits sockets up to 17.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-7-16in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-1-2in",
+    "name": "Vertical Slider 1/2\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 1/2\". Fits sockets up to 19.0mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-1-2in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-11-16in",
+    "name": "Vertical Slider 11/16\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 11/16\". Fits sockets up to 23.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-11-16in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-3-4in",
+    "name": "Vertical Slider 3/4\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 3/4\". Fits sockets up to 25.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-3-4in.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "slider-vertical-13-16in",
+    "name": "Vertical Slider 13/16\"",
+    "category": "slider",
+    "description": "Vertical socket slider labeled 13/16\". Fits sockets up to 27.5mm outer diameter. Need a different fit? Use the Generator.",
+    "stlPath": "/STL/slider-vertical-13-16in.stl",
+    "downloadUrl": ""
   }
 ]
