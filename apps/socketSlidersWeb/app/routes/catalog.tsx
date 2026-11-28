@@ -1,8 +1,8 @@
 import { useState, useMemo, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/catalog";
 import { Input } from "~/components/ui/input";
-import { ChevronDown, FolderOpen, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, FolderOpen, Info, Search, SlidersHorizontal } from "lucide-react";
 import { CatalogCard } from "~/components/CatalogCard";
 import { SidebarOptionGroup, type SidebarOption } from "~/components/SidebarOptionGroup";
 import {
@@ -169,7 +169,30 @@ function SlidersView({ searchParams, updateParams, layout }: ViewProps) {
       }
       items={items}
       noun={system === "all" ? "sliders" : `${system} sliders`}
+      notice={<SliderFitNotice />}
     />
+  );
+}
+
+/** Shown once above the slider grid instead of repeating it in every description. */
+function SliderFitNotice() {
+  return (
+    <div
+      role="note"
+      className="mb-6 flex gap-3 rounded-lg border bg-card/80 p-4 text-sm text-muted-foreground"
+    >
+      <Info className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <p>
+        Catalog sliders are sized for typical 3/8&quot;-drive chrome sockets, so the hole size on each
+        card is an estimate (small sizes all share about 17mm because of the drive end). Brands vary:
+        measure the widest part of your socket, and if it&apos;s larger, make a custom slider with
+        the{" "}
+        <Link to="/generators" className="font-medium text-primary underline underline-offset-4">
+          Generator
+        </Link>
+        .
+      </p>
+    </div>
   );
 }
 
@@ -216,6 +239,7 @@ function CatalogLayout({
   sidebar,
   items,
   noun,
+  notice,
 }: SharedLayoutProps & {
   /** Labels of non-default filters, summarised on the collapsed mobile bar. */
   activeFilters: string[];
@@ -225,6 +249,8 @@ function CatalogLayout({
   sidebar: ReactNode;
   items: CatalogItem[];
   noun: string;
+  /** Optional note shown once above the results. */
+  notice?: ReactNode;
 }) {
   const summary = [viewLabel, ...activeFilters].join(" · ");
 
@@ -296,6 +322,8 @@ function CatalogLayout({
           </div>
 
           <section aria-label={`${viewLabel} results`}>
+            {notice}
+
             {/* Results count */}
             <p className="text-muted-foreground text-sm mb-6" aria-live="polite">
               {items.length} {items.length === 1 ? "item" : "items"} found

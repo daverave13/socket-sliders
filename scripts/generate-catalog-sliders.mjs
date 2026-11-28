@@ -101,7 +101,8 @@ function catalogEntry(size, existing) {
     id,
     name: `Vertical Slider ${size.label}`,
     category: "slider",
-    description: `Vertical socket slider labeled ${size.label}. Fits sockets up to ${size.od.toFixed(1)}mm outer diameter. Need a different fit? Use the Generator.`,
+    // The fit disclaimer is shown once on the catalog's Sliders view
+    description: `Vertical socket slider labeled ${size.label}. Hole fits sockets up to ${size.od.toFixed(1)}mm across.`,
     stlPath: `/STL/${id}.stl`,
     downloadUrl: existing?.downloadUrl ?? "",
   };

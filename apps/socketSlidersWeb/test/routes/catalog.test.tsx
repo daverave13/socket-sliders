@@ -55,6 +55,20 @@ describe("Catalog route", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("view=rails");
   });
 
+  it("shows the slider fit disclaimer once, only on the sliders view", async () => {
+    renderCatalog();
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent(/brands vary/i);
+    expect(within(note).getByRole("link", { name: /generator/i })).toHaveAttribute(
+      "href",
+      "/generators"
+    );
+    expect(sliderItems.some((i) => /generator/i.test(i.description))).toBe(false);
+
+    await userEvent.click(viewRadio(/rails/i));
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("filters sliders by measurement system", async () => {
     renderCatalog();
     const group = screen.getByRole("radiogroup", { name: /measurement system/i });

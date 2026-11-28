@@ -4,6 +4,9 @@ import {
   createHorizontalSocketGeometry,
   getTopSurfaceHeight,
   getBodyLength,
+  sliderSilhouettePoints,
+  VERTICAL,
+  HORIZONTAL,
 } from "~/lib/socket-geometry";
 
 // Helper to check if something is a BufferGeometry-like object
@@ -19,23 +22,58 @@ function isBufferGeometry(obj: unknown): boolean {
 }
 
 describe("socket-geometry", () => {
+  describe("sliderSilhouettePoints", () => {
+    // Measured from the label-side-up slider blank exported from Onshape
+    const widthAt = (pts: [number, number][], y: number) => {
+      const xs = pts.filter(([, py]) => Math.abs(py - y) < 1e-6).map(([x]) => x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+
+    it("matches the vertical slider blank profile", () => {
+      const pts = sliderSilhouettePoints(VERTICAL);
+      const xs = pts.map(([x]) => x);
+      const ys = pts.map(([, y]) => y);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40.98, 6);
+      expect(Math.max(...ys)).toBeCloseTo(11.7, 6);
+      expect(Math.min(...ys)).toBe(0);
+      expect(widthAt(pts, 0)).toBeCloseTo(37.98, 6);
+      expect(widthAt(pts, 3.317)).toBeCloseTo(33.98, 6); // neck
+      expect(widthAt(pts, 5.483)).toBeCloseTo(33.98, 6);
+      expect(widthAt(pts, 8.983)).toBeCloseTo(40.98, 6);
+    });
+
+    it("has 45-degree flare and chamfer so it prints label-side up", () => {
+      const pts = sliderSilhouettePoints(VERTICAL);
+      const slope = (a: number, b: number) =>
+        Math.abs((pts[b][1] - pts[a][1]) / (pts[b][0] - pts[a][0]));
+      expect(slope(2, 3)).toBeCloseTo(1, 6); // top flare
+      expect(slope(4, 5)).toBeCloseTo(1, 6); // bottom chamfer
+    });
+
+    it("makes the horizontal profile one Gridfinity unit wider", () => {
+      expect(HORIZONTAL.topL - VERTICAL.topL).toBeCloseTo(42, 6);
+      expect(HORIZONTAL.bottomL - VERTICAL.bottomL).toBeCloseTo(42, 6);
+      expect(2 * (HORIZONTAL.neckHalf - VERTICAL.neckHalf)).toBeCloseTo(42, 6);
+    });
+  });
+
   describe("getTopSurfaceHeight", () => {
     it("returns correct height for vertical orientation", () => {
-      expect(getTopSurfaceHeight("vertical")).toBe(13.05);
+      expect(getTopSurfaceHeight("vertical")).toBe(11.7);
     });
 
     it("returns correct height for horizontal orientation", () => {
-      expect(getTopSurfaceHeight("horizontal")).toBe(13.05);
+      expect(getTopSurfaceHeight("horizontal")).toBe(11.7);
     });
   });
 
   describe("getBodyLength", () => {
     it("returns correct length for vertical orientation", () => {
-      expect(getBodyLength("vertical")).toBe(41.5);
+      expect(getBodyLength("vertical")).toBe(40.98);
     });
 
     it("returns correct length for horizontal orientation", () => {
-      expect(getBodyLength("horizontal")).toBe(83.5);
+      expect(getBodyLength("horizontal")).toBe(82.98);
     });
   });
 

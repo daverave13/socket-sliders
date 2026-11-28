@@ -28,87 +28,72 @@ const RAIL = {
   clearance: 0.5, // mm - clearance for sliding fit
 };
 
-// Vertical socket shape constants (from vertical-socket.scad)
-const VERTICAL = {
-  H: 13.05,
-  topL: 41.5,
-  bottomL: 35,
-  topLipH: 3.5,
-  botLipH: 2.396,
-  diagHeight: 4.896,
-  neckHalf: 15,
-  diagRun: 2.5,
-};
-
-// Horizontal socket shape constants (from horizontal-socket.scad)
-const HORIZONTAL = {
-  H: 13.05,
-  topL: 83.5,
-  bottomL: 77,
-  topLipH: 3.5,
-  botLipH: 2.396,
-  diagHeight: 4.896,
-  neckHalf: 36,
-  diagRun: 2.5,
-};
-
-/**
- * Create 2D silhouette shape for vertical socket
- * This matches the OpenSCAD silhouette_2d() module
- */
-function createVerticalSilhouette(): THREE.Shape {
-  const { H, topL, bottomL, topLipH, botLipH, diagHeight, neckHalf, diagRun } =
-    VERTICAL;
-
-  const cx = topL / 2;
-  const bottomTrim = (topL - bottomL) / 2;
-
-  const shape = new THREE.Shape();
-
-  // Start at top-left and go clockwise
-  shape.moveTo(0, H);
-  shape.lineTo(topL, H);
-  shape.lineTo(topL, H - topLipH);
-  shape.lineTo(cx + neckHalf, H - topLipH);
-  shape.lineTo(cx + neckHalf, diagHeight);
-  shape.lineTo(cx + neckHalf + diagRun, botLipH);
-  shape.lineTo(topL - bottomTrim, 0);
-  shape.lineTo(bottomTrim, 0);
-  shape.lineTo(bottomTrim, botLipH);
-  shape.lineTo(cx - neckHalf, diagHeight);
-  shape.lineTo(cx - neckHalf, H - topLipH);
-  shape.lineTo(0, H - topLipH);
-  shape.lineTo(0, H);
-
-  return shape;
+// Slider profile (from vertical-socket.scad / horizontal-socket.scad).
+// Label-side-up design: the top overhang is a 45-degree flare rather than a
+// flat ledge so the slider prints with its raised label facing up.
+export interface SliderProfile {
+  H: number; // total height; the label sits on top at z = H
+  topL: number; // width of the top face
+  bottomL: number; // width of the base
+  neckHalf: number; // half-width of the narrow neck the rail grips
+  topLipH: number; // vertical wall below the top face
+  flareRun: number; // 45-degree flare from the neck out to the top lip
+  botWallH: number; // vertical wall at the base
+  botChamfer: number; // 45-degree chamfer from the base in to the neck
 }
 
-/**
- * Create 2D silhouette shape for horizontal socket
- */
-function createHorizontalSilhouette(): THREE.Shape {
-  const { H, topL, bottomL, topLipH, botLipH, diagHeight, neckHalf, diagRun } =
-    HORIZONTAL;
+const PROFILE_COMMON = {
+  H: 11.7,
+  topLipH: 2.717,
+  flareRun: 3.5,
+  botWallH: 1.317,
+  botChamfer: 2,
+};
 
-  const cx = topL / 2;
-  const bottomTrim = (topL - bottomL) / 2;
+export const VERTICAL: SliderProfile = {
+  ...PROFILE_COMMON,
+  topL: 40.98,
+  bottomL: 37.98,
+  neckHalf: 16.99,
+};
 
+// Horizontal sliders span two rails: every width is one Gridfinity unit wider
+export const HORIZONTAL: SliderProfile = {
+  ...PROFILE_COMMON,
+  topL: 82.98,
+  bottomL: 79.98,
+  neckHalf: 37.99,
+};
+
+/** Outline of the slider cross-section, as [x, y] points (y up). */
+export function sliderSilhouettePoints(p: SliderProfile): [number, number][] {
+  const cx = p.topL / 2;
+  const halfBottom = p.bottomL / 2;
+  const flareBottom = p.H - p.topLipH - p.flareRun;
+  const neckBottom = p.botWallH + p.botChamfer;
+  return [
+    [0, p.H],
+    [p.topL, p.H],
+    [p.topL, p.H - p.topLipH],
+    [cx + p.neckHalf, flareBottom],
+    [cx + p.neckHalf, neckBottom],
+    [cx + halfBottom, p.botWallH],
+    [cx + halfBottom, 0],
+    [cx - halfBottom, 0],
+    [cx - halfBottom, p.botWallH],
+    [cx - p.neckHalf, neckBottom],
+    [cx - p.neckHalf, flareBottom],
+    [0, p.H - p.topLipH],
+  ];
+}
+
+/** 2D silhouette matching the OpenSCAD silhouette_2d() module. */
+function createSilhouette(p: SliderProfile): THREE.Shape {
+  const [first, ...rest] = sliderSilhouettePoints(p);
   const shape = new THREE.Shape();
-
-  shape.moveTo(0, H);
-  shape.lineTo(topL, H);
-  shape.lineTo(topL, H - topLipH);
-  shape.lineTo(cx + neckHalf, H - topLipH);
-  shape.lineTo(cx + neckHalf, diagHeight);
-  shape.lineTo(cx + neckHalf + diagRun, botLipH);
-  shape.lineTo(topL - bottomTrim, 0);
-  shape.lineTo(bottomTrim, 0);
-  shape.lineTo(bottomTrim, botLipH);
-  shape.lineTo(cx - neckHalf, diagHeight);
-  shape.lineTo(cx - neckHalf, H - topLipH);
-  shape.lineTo(0, H - topLipH);
-  shape.lineTo(0, H);
-
+  shape.moveTo(...first);
+  for (const pt of rest) shape.lineTo(...pt);
+  shape.closePath();
   return shape;
 }
 
@@ -123,7 +108,7 @@ export function createVerticalSocketGeometry(
   const sliderWidth = holeDiameter + 2;
 
   // Create extruded body
-  const silhouette = createVerticalSilhouette();
+  const silhouette = createSilhouette(VERTICAL);
   const extrudeSettings: THREE.ExtrudeGeometryOptions = {
     depth: sliderWidth,
     bevelEnabled: false,
@@ -178,7 +163,7 @@ export function createHorizontalSocketGeometry(
   const holeLength = horizontalHoleLength(socketLength);
 
   // Create extruded body
-  const silhouette = createHorizontalSilhouette();
+  const silhouette = createSilhouette(HORIZONTAL);
   const extrudeSettings: THREE.ExtrudeGeometryOptions = {
     depth: sliderWidth,
     bevelEnabled: false,
