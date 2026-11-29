@@ -10,6 +10,7 @@ vi.mock("~/components/CatalogCard", () => ({
   CatalogCard: ({ item }: { item: { name: string } }) => (
     <div data-testid="catalog-card">{item.name}</div>
   ),
+  CatalogPreviewCanvas: () => null,
 }));
 
 function LocationProbe() {

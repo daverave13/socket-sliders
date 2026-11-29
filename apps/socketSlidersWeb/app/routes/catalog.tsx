@@ -1,9 +1,9 @@
-import { useState, useMemo, type ReactNode } from "react";
+import { useState, useMemo, useRef, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/catalog";
 import { Input } from "~/components/ui/input";
 import { ChevronDown, FolderOpen, Info, Search, SlidersHorizontal } from "lucide-react";
-import { CatalogCard } from "~/components/CatalogCard";
+import { CatalogCard, CatalogPreviewCanvas } from "~/components/CatalogCard";
 import { SidebarOptionGroup, type SidebarOption } from "~/components/SidebarOptionGroup";
 import {
   railItems,
@@ -253,6 +253,7 @@ function CatalogLayout({
   notice?: ReactNode;
 }) {
   const summary = [viewLabel, ...activeFilters].join(" · ");
+  const resultsRef = useRef<HTMLElement>(null);
 
   return (
     <div className="min-h-screen lg:flex bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-950 dark:via-gray-900 dark:to-slate-900">
@@ -321,7 +322,7 @@ function CatalogLayout({
             </p>
           </div>
 
-          <section aria-label={`${viewLabel} results`}>
+          <section ref={resultsRef} aria-label={`${viewLabel} results`}>
             {notice}
 
             {/* Results count */}
@@ -335,6 +336,7 @@ function CatalogLayout({
                 <CatalogCard key={item.id} item={item} />
               ))}
             </div>
+            <CatalogPreviewCanvas eventSource={resultsRef} />
 
             {/* Empty state */}
             {items.length === 0 && (

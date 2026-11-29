@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense, type RefObject } from "react";
 import { Canvas, useLoader } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera, View } from "@react-three/drei";
 import * as THREE from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -70,8 +70,34 @@ function LoadingFallback() {
   );
 }
 
-// Browsers cap active WebGL contexts (~16 in Chrome) and drop the oldest when
-// exceeded, so only mount a card's Canvas while it is on or near the screen.
+/**
+ * One Canvas shared by every catalog card. Browsers cap active WebGL contexts
+ * (~16 in Chrome) and drop the oldest when exceeded, so instead of a Canvas
+ * per card, each card renders a drei <View> that this Canvas draws into via
+ * scissoring. Render it once, inside the element passed as `eventSource`
+ * (which must also contain the cards).
+ */
+export function CatalogPreviewCanvas({
+  eventSource,
+}: {
+  eventSource: RefObject<HTMLElement | null>;
+}) {
+  return (
+    <Canvas
+      eventSource={eventSource as RefObject<HTMLElement>}
+      eventPrefix="client"
+      gl={{ antialias: true }}
+      // Fixed over the viewport; z-30 keeps it under the sticky header (z-50)
+      // and catalog filter bar (z-40). Pointer events pass through to cards.
+      className="!fixed inset-0 z-30 !pointer-events-none"
+      style={{ position: "fixed", width: "100vw", height: "100vh" }}
+    >
+      <View.Port />
+    </Canvas>
+  );
+}
+
+// Only load a card's STL while it is on or near the screen.
 function useNearViewport<T extends Element>(rootMargin = "200px") {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
@@ -99,6 +125,9 @@ interface CatalogCardProps {
 
 export function CatalogCard({ item }: CatalogCardProps) {
   const [previewRef, previewVisible] = useNearViewport<HTMLDivElement>();
+  // OrbitControls must listen on this card's view, not the shared event
+  // source, or dragging one preview would rotate them all
+  const [viewEl, setViewEl] = useState<HTMLElement | null>(null);
 
   return (
     <Card className="bg-card/90 backdrop-blur-sm overflow-hidden flex flex-col h-full">
@@ -123,10 +152,8 @@ export function CatalogCard({ item }: CatalogCardProps) {
           className="h-64 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden"
         >
           {previewVisible && (
-            <Canvas
-              camera={{ position: [80, 60, 80], fov: 50 }}
-              gl={{ antialias: true }}
-            >
+            <View ref={setViewEl as never} className="h-full w-full">
+              <PerspectiveCamera makeDefault position={[80, 60, 80]} fov={50} />
               <ambientLight intensity={0.5} />
               <directionalLight position={[10, 10, 5]} intensity={1} />
               <directionalLight position={[-10, -10, -5]} intensity={0.3} />
@@ -135,12 +162,15 @@ export function CatalogCard({ item }: CatalogCardProps) {
                 <STLPreview item={item} />
               </Suspense>
 
-              <OrbitControls
-                enablePan={false}
-                minDistance={30}
-                maxDistance={200}
-              />
-            </Canvas>
+              {viewEl && (
+                <OrbitControls
+                  domElement={viewEl}
+                  enablePan={false}
+                  minDistance={30}
+                  maxDistance={200}
+                />
+              )}
+            </View>
           )}
         </div>
 
