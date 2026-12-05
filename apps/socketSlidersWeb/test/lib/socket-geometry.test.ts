@@ -33,13 +33,13 @@ describe("socket-geometry", () => {
       const pts = sliderSilhouettePoints(VERTICAL);
       const xs = pts.map(([x]) => x);
       const ys = pts.map(([, y]) => y);
-      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40.98, 6);
-      expect(Math.max(...ys)).toBeCloseTo(11.7, 6);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40.88, 6);
+      expect(Math.max(...ys)).toBeCloseTo(11.6, 6);
       expect(Math.min(...ys)).toBe(0);
-      expect(widthAt(pts, 0)).toBeCloseTo(37.98, 6);
-      expect(widthAt(pts, 3.317)).toBeCloseTo(33.98, 6); // neck
-      expect(widthAt(pts, 5.483)).toBeCloseTo(33.98, 6);
-      expect(widthAt(pts, 8.983)).toBeCloseTo(40.98, 6);
+      expect(widthAt(pts, 0)).toBeCloseTo(37.88, 6);
+      expect(widthAt(pts, 3.2318)).toBeCloseTo(33.9092, 6); // neck
+      expect(widthAt(pts, 5.4682)).toBeCloseTo(33.9092, 6);
+      expect(widthAt(pts, 8.9536)).toBeCloseTo(40.88, 6);
     });
 
     it("has 45-degree flare and chamfer so it prints label-side up", () => {
@@ -59,21 +59,21 @@ describe("socket-geometry", () => {
 
   describe("getTopSurfaceHeight", () => {
     it("returns correct height for vertical orientation", () => {
-      expect(getTopSurfaceHeight("vertical")).toBe(11.7);
+      expect(getTopSurfaceHeight("vertical")).toBe(11.6);
     });
 
     it("returns correct height for horizontal orientation", () => {
-      expect(getTopSurfaceHeight("horizontal")).toBe(11.7);
+      expect(getTopSurfaceHeight("horizontal")).toBe(11.6);
     });
   });
 
   describe("getBodyLength", () => {
     it("returns correct length for vertical orientation", () => {
-      expect(getBodyLength("vertical")).toBe(40.98);
+      expect(getBodyLength("vertical")).toBe(40.88);
     });
 
     it("returns correct length for horizontal orientation", () => {
-      expect(getBodyLength("horizontal")).toBe(82.98);
+      expect(getBodyLength("horizontal")).toBe(82.88);
     });
   });
 

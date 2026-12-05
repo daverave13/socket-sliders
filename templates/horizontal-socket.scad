@@ -43,14 +43,14 @@ labelFile = isLabelMetric() ? str(labelMetric, "mm_bold.dxf") : str(labelNumerat
 // shape controls
 // Label-side-up profile: the top overhang is a 45-degree flare (no flat
 // ledge) so the slider prints with the raised label facing up.
-H = 11.7;           // total height (label sits on top at z = H)
-topL = 82.98;       // width of the top face
-bottomL = 79.98;    // width of the base
-neckHalf = 37.99;   // half-width of the narrow neck the rail grips
-topLipH = 2.717;    // vertical wall below the top face
-flareRun = 3.5;     // 45-degree flare from the neck out to the top lip
-botWallH = 1.317;   // vertical wall at the base
-botChamfer = 2;     // 45-degree chamfer from the base in to the neck
+H = 11.6;           // total height (label sits on top at z = H)
+topL = 82.88;       // width of the top face
+bottomL = 79.88;    // width of the base
+neckHalf = 37.9546; // half-width of the narrow neck the rail grips
+topLipH = 2.6464;   // vertical wall below the top face
+flareRun = 3.4854;  // 45-degree flare from the neck out to the top lip
+botWallH = 1.2464;  // vertical wall at the base
+botChamfer = 1.9854; // 45-degree chamfer from the base in to the neck
 
 $fn = 128;
 

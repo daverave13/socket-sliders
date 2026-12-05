@@ -39,22 +39,22 @@ describe("label-layout", () => {
       [
         "vertical styled metric, topLeft",
         { orientation: "vertical", socketDiameter: 17, position: "topLeft", metric: true, plain: false, box: dxfBox("13mm") },
-        [1, 34.217, 10.138, 39.98, 0.8],
+        [1, 34.117, 10.138, 39.88, 0.8],
       ],
       [
         "vertical styled imperial shrinks to clear a large hole",
         { orientation: "vertical", socketDiameter: 27.3, position: "bottomLeft", metric: false, plain: false, box: dxfBox("13_over_16") },
-        [1, 1, 9.362, 7.006, 0.3425],
+        [1, 1, 9.319, 6.974, 0.3407],
       ],
       [
         "vertical plain shrinks to the slider width",
         { orientation: "vertical", socketDiameter: 12, position: "topLeft", metric: true, plain: true, box: plainLabelBox("13mm", PLAIN_SIZE_METRIC) },
-        [1, 36.743, 13.75, 39.98, 0.667],
+        [1, 36.643, 13.75, 39.88, 0.667],
       ],
       [
         "horizontal styled imperial, top",
         { orientation: "horizontal", socketDiameter: 17, socketLength: 50, position: "top", metric: false, plain: false, box: dxfBox("13_over_16") },
-        [4.995, 74.971, 14.755, 81.98, 0.4],
+        [4.995, 74.871, 14.755, 81.88, 0.4],
       ],
       [
         "horizontal styled metric, bottom",

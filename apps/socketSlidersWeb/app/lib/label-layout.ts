@@ -26,8 +26,8 @@ export const TEXT_EM = 1.3563;
 const HORIZONTAL_LABEL_ZONE = 8.5;
 
 // Slider body dimensions (from the .scad templates)
-export const VERTICAL_TOP_L = 40.98;
-export const HORIZONTAL_TOP_L = 82.98;
+export const VERTICAL_TOP_L = 40.88;
+export const HORIZONTAL_TOP_L = 82.88;
 export const HOLE_CLEARANCE = 0.75; // holeDiameter = socketDiameter + this
 export const WALL = 2; // sliderWidth = holeDiameter + this
 export const HORIZONTAL_MAX_HOLE_LENGTH = 70.5;

@@ -43,26 +43,26 @@ export interface SliderProfile {
 }
 
 const PROFILE_COMMON = {
-  H: 11.7,
-  topLipH: 2.717,
-  flareRun: 3.5,
-  botWallH: 1.317,
-  botChamfer: 2,
+  H: 11.6,
+  topLipH: 2.6464,
+  flareRun: 3.4854,
+  botWallH: 1.2464,
+  botChamfer: 1.9854,
 };
 
 export const VERTICAL: SliderProfile = {
   ...PROFILE_COMMON,
-  topL: 40.98,
-  bottomL: 37.98,
-  neckHalf: 16.99,
+  topL: 40.88,
+  bottomL: 37.88,
+  neckHalf: 16.9546,
 };
 
 // Horizontal sliders span two rails: every width is one Gridfinity unit wider
 export const HORIZONTAL: SliderProfile = {
   ...PROFILE_COMMON,
-  topL: 82.98,
-  bottomL: 79.98,
-  neckHalf: 37.99,
+  topL: 82.88,
+  bottomL: 79.88,
+  neckHalf: 37.9546,
 };
 
 /** Outline of the slider cross-section, as [x, y] points (y up). */
