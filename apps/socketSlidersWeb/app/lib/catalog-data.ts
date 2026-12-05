@@ -11,8 +11,9 @@ interface CatalogItemBase {
 
 export interface RailItem extends CatalogItemBase {
   category: "rail";
-  // Rail variants (e.g. magnet-embedded) will be described by optional fields
-  // here; add a matching key to RailFilters and a case in filterRails.
+  // Width (1x/2x) comes from the file name; see railWidthUnits. Other variants
+  // (e.g. magnet-embedded) will be described by optional fields here; add a
+  // matching key to RailFilters and a case in filterRails.
 }
 
 export interface SliderItem extends CatalogItemBase {
@@ -23,9 +24,14 @@ export interface SliderItem extends CatalogItemBase {
   outerDiameterMm?: number;
 }
 
-/** Generator URL pre-filled with a catalog slider's size and outer diameter. */
+/**
+ * Generator URL pre-filled from a catalog item: a slider's size and outer
+ * diameter, or the horizontal orientation for double-wide (2x) rails.
+ */
 export function generatorLinkFor(item: CatalogItem): string {
-  if (item.category !== "slider") return "/generators";
+  if (item.category !== "slider") {
+    return railWidthUnits(item) === 2 ? "/generators?orientation=horizontal" : "/generators";
+  }
   const params = new URLSearchParams();
   if (item.size) params.set("size", item.size);
   if (item.outerDiameterMm) params.set("od", String(item.outerDiameterMm));
@@ -77,12 +83,23 @@ export function filterSliders(items: SliderItem[], filters: SliderFilters): Slid
   );
 }
 
+/** Single (1x) rails hold vertical sliders; double (2x) rails hold horizontal ones. */
+export type RailWidth = "single" | "double";
+
+export const railWidthOf = (item: RailItem): RailWidth =>
+  railWidthUnits(item) === 2 ? "double" : "single";
+
 export interface RailFilters {
   query: string;
+  width?: RailWidth | "all";
 }
 
 export function filterRails(items: RailItem[], filters: RailFilters): RailItem[] {
-  return items.filter((item) => matchesQuery(item, filters.query));
+  const width = filters.width ?? "all";
+  return items.filter(
+    (item) =>
+      (width === "all" || railWidthOf(item) === width) && matchesQuery(item, filters.query)
+  );
 }
 
 const MM_PER_INCH = 25.4;
@@ -101,10 +118,18 @@ export function sliderSizeMm(item: SliderItem): number {
   return NaN;
 }
 
-/** Rail footprint in Gridfinity units, parsed from "1x4" in the file name. NaN if unrecognised. */
+const railFootprint = (item: RailItem) => item.stlPath.match(/(\d+)x(\d+)/i);
+
+/** Rail width in Gridfinity units, the "2" in "2x4" in the file name. NaN if unrecognised. */
+export function railWidthUnits(item: RailItem): number {
+  const match = railFootprint(item);
+  return match ? Number(match[1]) : NaN;
+}
+
+/** Rail length in Gridfinity units, the "4" in "2x4" in the file name. NaN if unrecognised. */
 export function railLengthUnits(item: RailItem): number {
-  const match = item.stlPath.match(/(\d+)x(\d+)/i);
-  return match ? Number(match[1]) * Number(match[2]) : NaN;
+  const match = railFootprint(item);
+  return match ? Number(match[2]) : NaN;
 }
 
 export interface SortOption<T extends string> {
@@ -166,10 +191,13 @@ const SLIDER_COMPARATORS: Record<SliderSort, Comparator<SliderItem>> = {
   available: chain(availableFirst, metricFirst, byNumber(sliderSizeMm)),
 };
 
+// Single-wide rails before double-wide, so each width stays grouped
+const byRailWidth = byNumber(railWidthUnits);
+
 const RAIL_COMPARATORS: Record<RailSort, Comparator<RailItem>> = {
-  "length-asc": byNumber(railLengthUnits),
-  "length-desc": byNumber(railLengthUnits, -1),
-  available: chain(availableFirst, byNumber(railLengthUnits)),
+  "length-asc": chain(byRailWidth, byNumber(railLengthUnits)),
+  "length-desc": chain(byRailWidth, byNumber(railLengthUnits, -1)),
+  available: chain(availableFirst, byRailWidth, byNumber(railLengthUnits)),
 };
 
 export const sortSliders = (items: SliderItem[], sort: SliderSort): SliderItem[] =>

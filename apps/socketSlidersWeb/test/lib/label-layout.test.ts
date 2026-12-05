@@ -54,7 +54,7 @@ describe("label-layout", () => {
       [
         "horizontal styled imperial, top",
         { orientation: "horizontal", socketDiameter: 17, socketLength: 50, position: "top", metric: false, plain: false, box: dxfBox("13_over_16") },
-        [4.995, 74.871, 14.755, 81.88, 0.4],
+        [4.995, 74.771, 14.755, 81.78, 0.4],
       ],
       [
         "horizontal styled metric, bottom",

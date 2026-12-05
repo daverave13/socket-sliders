@@ -194,7 +194,7 @@ export function CatalogCard({ item }: CatalogCardProps) {
             <Button asChild variant="secondary" className="w-full mt-2">
               <Link to={generatorLinkFor(item)}>
                 <Wand2 className="mr-2 h-4 w-4" />
-                Customize in Generator
+                {item.category === "rail" ? "Make sliders in Generator" : "Customize in Generator"}
               </Link>
             </Button>
           </>

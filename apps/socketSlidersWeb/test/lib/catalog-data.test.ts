@@ -8,6 +8,8 @@ import {
   generatorLinkFor,
   measurementSystemOf,
   railLengthUnits,
+  railWidthUnits,
+  railWidthOf,
   sliderSizeMm,
   sortRails,
   sortSliders,
@@ -64,6 +66,17 @@ describe("filterRails", () => {
     const result = filterRails(railItems, { query: "RAIL 1X1" });
     expect(result.map((i) => i.id)).toEqual(["rail-1x1"]);
   });
+
+  it("filters by rail width", () => {
+    const single = filterRails(railItems, { query: "", width: "single" });
+    const double = filterRails(railItems, { query: "", width: "double" });
+    expect(single.length).toBeGreaterThan(0);
+    expect(double.map((i) => i.id)).toEqual([
+      "rail-2x1", "rail-2x2", "rail-2x3", "rail-2x4", "rail-2x5", "rail-2x6",
+    ]);
+    expect(single.length + double.length).toBe(railItems.length);
+    expect(filterRails(railItems, { query: "", width: "all" })).toHaveLength(railItems.length);
+  });
 });
 
 const rail = (id: string, stlPath: string, downloadUrl = ""): RailItem => ({
@@ -83,13 +96,19 @@ describe("size parsing", () => {
     expect(sliderSizeMm(slider("d", "/STL/odd.stl"))).toBeNaN();
   });
 
-  it("reads rail footprint", () => {
-    expect(railLengthUnits(rail("r", "/STL/gridfinity - rail 1x4.stl"))).toBe(4);
+  it("reads rail width and length", () => {
+    const r = rail("r", "/STL/gridfinity - rail 2x4.stl");
+    expect(railWidthUnits(r)).toBe(2);
+    expect(railLengthUnits(r)).toBe(4);
+    expect(railWidthOf(r)).toBe("double");
+    expect(railWidthOf(rail("s", "/STL/gridfinity - rail 1x4.stl"))).toBe("single");
+    expect(railLengthUnits(rail("x", "/STL/odd.stl"))).toBeNaN();
   });
 
   it("parses every catalog item", () => {
     expect(sliderItems.every((i) => !Number.isNaN(sliderSizeMm(i)))).toBe(true);
     expect(railItems.every((i) => !Number.isNaN(railLengthUnits(i)))).toBe(true);
+    expect(railItems.every((i) => [1, 2].includes(railWidthUnits(i)))).toBe(true);
   });
 });
 
@@ -139,6 +158,17 @@ describe("sortRails", () => {
   it("puts published rails first, then by length", () => {
     expect(ids(sortRails(items, "available"))).toEqual(["r2", "r1", "r3"]);
   });
+
+  it("keeps single-wide rails before double-wide ones", () => {
+    const mixed = [
+      rail("d3", "/STL/gridfinity - rail 2x3.stl"),
+      rail("s6", "/STL/gridfinity - rail 1x6.stl"),
+      rail("d1", "/STL/gridfinity - rail 2x1.stl"),
+      rail("s2", "/STL/gridfinity - rail 1x2.stl"),
+    ];
+    expect(ids(sortRails(mixed, "length-asc"))).toEqual(["s2", "s6", "d1", "d3"]);
+    expect(ids(sortRails(mixed, "length-desc"))).toEqual(["s6", "s2", "d3", "d1"]);
+  });
 });
 
 describe("generatorLinkFor", () => {
@@ -153,6 +183,12 @@ describe("generatorLinkFor", () => {
   it("links plainly when there's nothing to pre-fill", () => {
     expect(generatorLinkFor(slider("s", "/STL/x.stl"))).toBe("/generators");
     expect(generatorLinkFor(railItems[0])).toBe("/generators");
+  });
+
+  it("opens the Generator on horizontal sliders for double-wide rails", () => {
+    expect(generatorLinkFor(rail("d", "/STL/gridfinity - rail 2x3.stl"))).toBe(
+      "/generators?orientation=horizontal"
+    );
   });
 
   it("every catalog slider has a size and outer diameter", () => {

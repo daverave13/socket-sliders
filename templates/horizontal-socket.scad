@@ -41,12 +41,14 @@ assert(
 labelFile = isLabelMetric() ? str(labelMetric, "mm_bold.dxf") : str(labelNumerator, "_over_", labelDenominator, "_bold.dxf"); 
 
 // shape controls
+// Sized for the double-wide (2x) rails: the vertical profile + 41.9mm (the 2x
+// channel is 0.1mm narrower than 1x + one Gridfinity unit).
 // Label-side-up profile: the top overhang is a 45-degree flare (no flat
 // ledge) so the slider prints with the raised label facing up.
 H = 11.6;           // total height (label sits on top at z = H)
-topL = 82.88;       // width of the top face
-bottomL = 79.88;    // width of the base
-neckHalf = 37.9546; // half-width of the narrow neck the rail grips
+topL = 82.78;       // width of the top face
+bottomL = 79.78;    // width of the base
+neckHalf = 37.9046; // half-width of the narrow neck the rail grips
 topLipH = 2.6464;   // vertical wall below the top face
 flareRun = 3.4854;  // 45-degree flare from the neck out to the top lip
 botWallH = 1.2464;  // vertical wall at the base

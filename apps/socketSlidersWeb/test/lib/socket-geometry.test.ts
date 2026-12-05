@@ -50,10 +50,20 @@ describe("socket-geometry", () => {
       expect(slope(4, 5)).toBeCloseTo(1, 6); // bottom chamfer
     });
 
-    it("makes the horizontal profile one Gridfinity unit wider", () => {
-      expect(HORIZONTAL.topL - VERTICAL.topL).toBeCloseTo(42, 6);
-      expect(HORIZONTAL.bottomL - VERTICAL.bottomL).toBeCloseTo(42, 6);
-      expect(2 * (HORIZONTAL.neckHalf - VERTICAL.neckHalf)).toBeCloseTo(42, 6);
+    // The 2x rail channel is 0.1mm narrower than a 1x channel plus one
+    // Gridfinity unit, so the horizontal profile is too: same fit as vertical
+    it("makes the horizontal profile one Gridfinity unit (less 0.1mm) wider", () => {
+      expect(HORIZONTAL.topL - VERTICAL.topL).toBeCloseTo(41.9, 6);
+      expect(HORIZONTAL.bottomL - VERTICAL.bottomL).toBeCloseTo(41.9, 6);
+      expect(2 * (HORIZONTAL.neckHalf - VERTICAL.neckHalf)).toBeCloseTo(41.9, 6);
+    });
+
+    it("keeps the horizontal flare and chamfer at 45 degrees", () => {
+      const pts = sliderSilhouettePoints(HORIZONTAL);
+      const slope = (a: number, b: number) =>
+        Math.abs((pts[b][1] - pts[a][1]) / (pts[b][0] - pts[a][0]));
+      expect(slope(2, 3)).toBeCloseTo(1, 6);
+      expect(slope(4, 5)).toBeCloseTo(1, 6);
     });
   });
 
@@ -73,7 +83,7 @@ describe("socket-geometry", () => {
     });
 
     it("returns correct length for horizontal orientation", () => {
-      expect(getBodyLength("horizontal")).toBe(82.88);
+      expect(getBodyLength("horizontal")).toBe(82.78);
     });
   });
 

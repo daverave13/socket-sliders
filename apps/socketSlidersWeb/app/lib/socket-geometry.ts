@@ -57,12 +57,14 @@ export const VERTICAL: SliderProfile = {
   neckHalf: 16.9546,
 };
 
-// Horizontal sliders span two rails: every width is one Gridfinity unit wider
+// Horizontal sliders ride in the double-wide (2x) rails. That channel is 0.1mm
+// narrower than a 1x channel plus one Gridfinity unit, so every width here is
+// VERTICAL + 41.9mm, giving the same sliding clearance as vertical sliders.
 export const HORIZONTAL: SliderProfile = {
   ...PROFILE_COMMON,
-  topL: 82.88,
-  bottomL: 79.88,
-  neckHalf: 37.9546,
+  topL: 82.78,
+  bottomL: 79.78,
+  neckHalf: 37.9046,
 };
 
 /** Outline of the slider cross-section, as [x, y] points (y up). */

@@ -449,6 +449,12 @@ describe("cardFromSearchParams", () => {
     expect(isCardValid(c)).toBe(true);
   });
 
+  it("pre-selects the orientation", () => {
+    expect(card("orientation=horizontal").orientation).toBe("horizontal");
+    expect(card("orientation=vertical").orientation).toBe("vertical");
+    expect(card("orientation=diagonal").orientation).toBe("vertical");
+  });
+
   it("ignores unknown sizes and out-of-range diameters", () => {
     const c = card("size=99mm&od=40");
     expect(c.nominalMetric).toBe("");

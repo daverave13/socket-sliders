@@ -48,6 +48,54 @@
     "downloadUrl": "https://makerworld.com/en/models/2226923-socket-slider-rail-1x6#profileId-2422392"
   },
   {
+    "id": "rail-2x1",
+    "name": "Gridfinity Rail 2x1",
+    "category": "rail",
+    "description": "Single-unit double-wide rail for horizontal sliders. Holds one deep socket lying on its side.",
+    "stlPath": "/STL/gridfinity - rail 2x1.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "rail-2x2",
+    "name": "Gridfinity Rail 2x2",
+    "category": "rail",
+    "description": "Two-unit double-wide rail for horizontal sliders. Compact storage for a few deep sockets.",
+    "stlPath": "/STL/gridfinity - rail 2x2.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "rail-2x3",
+    "name": "Gridfinity Rail 2x3",
+    "category": "rail",
+    "description": "Three-unit double-wide rail for horizontal sliders. Good for a small deep-socket set.",
+    "stlPath": "/STL/gridfinity - rail 2x3.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "rail-2x4",
+    "name": "Gridfinity Rail 2x4",
+    "category": "rail",
+    "description": "Four-unit double-wide rail for horizontal sliders. Popular length for deep-socket sets.",
+    "stlPath": "/STL/gridfinity - rail 2x4.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "rail-2x5",
+    "name": "Gridfinity Rail 2x5",
+    "category": "rail",
+    "description": "Five-unit double-wide rail for horizontal sliders. Extended length for larger deep-socket collections.",
+    "stlPath": "/STL/gridfinity - rail 2x5.stl",
+    "downloadUrl": ""
+  },
+  {
+    "id": "rail-2x6",
+    "name": "Gridfinity Rail 2x6",
+    "category": "rail",
+    "description": "Six-unit double-wide rail for horizontal sliders. Long enough for a full deep-socket set.",
+    "stlPath": "/STL/gridfinity - rail 2x6.stl",
+    "downloadUrl": ""
+  },
+  {
     "id": "slider-vertical-8mm",
     "name": "Vertical Slider 8mm",
     "category": "slider",

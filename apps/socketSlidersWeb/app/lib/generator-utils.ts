@@ -69,10 +69,16 @@ export const MAX_OUTER_DIAMETER_MM = 28; // asserted by templates/vertical-socke
  * catalog arrive pre-filled. Recognised params:
  * - size: nominal socket size, "10mm" or "3/8in"
  * - od: outer diameter in mm
+ * - orientation: "vertical" or "horizontal" (the 2x rails link here with horizontal)
  * Unrecognised or out-of-range values are ignored (the field stays empty).
  */
 export const cardFromSearchParams = (params: URLSearchParams): ConfigCardState => {
   const card = createEmptyCard();
+
+  const orientation = params.get("orientation")?.trim().toLowerCase();
+  if (orientation === "vertical" || orientation === "horizontal") {
+    card.orientation = orientation;
+  }
 
   const size = params.get("size")?.trim().toLowerCase() ?? "";
   const metric = size.match(/^(\d+)mm$/);

@@ -13,12 +13,14 @@ import {
   sortRails,
   sortSliders,
   measurementSystemOf,
+  railWidthOf,
   SLIDER_SORTS,
   RAIL_SORTS,
   DEFAULT_SLIDER_SORT,
   DEFAULT_RAIL_SORT,
   type CatalogItem,
   type MeasurementSystem,
+  type RailWidth,
   type SliderSort,
   type RailSort,
   type SortOption,
@@ -27,6 +29,7 @@ import { cn } from "~/lib/utils";
 
 type CatalogView = "sliders" | "rails";
 type SystemFilter = MeasurementSystem | "all";
+type WidthFilter = RailWidth | "all";
 type ParamChanges = Record<string, string | null>;
 
 const VIEWS: SidebarOption<CatalogView>[] = [
@@ -48,11 +51,28 @@ const SYSTEM_OPTIONS: SidebarOption<SystemFilter>[] = [
   },
 ];
 
+const WIDTH_OPTIONS: SidebarOption<WidthFilter>[] = [
+  { value: "all", label: "All", count: railItems.length },
+  {
+    value: "single",
+    label: "Single (1x)",
+    count: railItems.filter((item) => railWidthOf(item) === "single").length,
+  },
+  {
+    value: "double",
+    label: "Double (2x)",
+    count: railItems.filter((item) => railWidthOf(item) === "double").length,
+  },
+];
+
 const parseView = (value: string | null): CatalogView =>
   value === "rails" ? "rails" : "sliders";
 
 const parseSystem = (value: string | null): SystemFilter =>
   value === "metric" || value === "imperial" ? value : "all";
+
+const parseWidth = (value: string | null): WidthFilter =>
+  value === "single" || value === "double" ? value : "all";
 
 const parseSort = <T extends string>(
   value: string | null,
@@ -196,33 +216,67 @@ function SliderFitNotice() {
   );
 }
 
+/** Which sliders fit which rails, shown once above the rail grid. */
+function RailWidthNotice() {
+  return (
+    <div
+      role="note"
+      className="mb-6 flex gap-3 rounded-lg border bg-card/80 p-4 text-sm text-muted-foreground"
+    >
+      <Info className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+      <p>
+        Single (1x) rails hold vertical sliders, where sockets stand upright. Double (2x) rails hold
+        horizontal sliders, where long or deep sockets lie on their side. Make horizontal sliders in
+        the{" "}
+        <Link
+          to="/generators?orientation=horizontal"
+          className="font-medium text-primary underline underline-offset-4"
+        >
+          Generator
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
 function RailsView({ searchParams, updateParams, layout }: ViewProps) {
   const [query, setQuery] = useState("");
+  const width = parseWidth(searchParams.get("width"));
   const sort = parseSort(searchParams.get("sort"), RAIL_SORTS, DEFAULT_RAIL_SORT);
 
   const items = useMemo(
-    () => sortRails(filterRails(railItems, { query }), sort),
-    [query, sort]
+    () => sortRails(filterRails(railItems, { query, width }), sort),
+    [query, width, sort]
   );
 
   return (
     <CatalogLayout
       {...layout}
-      activeFilters={[]}
+      activeFilters={width === "all" ? [] : [labelFor(WIDTH_OPTIONS, width)]}
       query={query}
       onQueryChange={setQuery}
       searchLabel="Search rails"
       sidebar={
         // Rail-specific filters (e.g. magnet-embedded) go above the sort group
-        <SidebarOptionGroup<RailSort>
-          title="Sort by"
-          options={RAIL_SORTS}
-          value={sort}
-          onChange={(next) => updateParams({ sort: next === DEFAULT_RAIL_SORT ? null : next })}
-        />
+        <>
+          <SidebarOptionGroup
+            title="Rail width"
+            options={WIDTH_OPTIONS}
+            value={width}
+            onChange={(next) => updateParams({ width: next === "all" ? null : next })}
+          />
+          <SidebarOptionGroup<RailSort>
+            title="Sort by"
+            options={RAIL_SORTS}
+            value={sort}
+            onChange={(next) => updateParams({ sort: next === DEFAULT_RAIL_SORT ? null : next })}
+          />
+        </>
       }
       items={items}
-      noun="rails"
+      noun={width === "all" ? "rails" : width === "single" ? "single-wide rails" : "double-wide rails"}
+      notice={<RailWidthNotice />}
     />
   );
 }

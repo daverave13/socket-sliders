@@ -398,6 +398,11 @@ export default function Generator() {
                           </Label>
                         </div>
                       </RadioGroup>
+                      <p className="text-sm text-muted-foreground">
+                        {card.orientation === "horizontal"
+                          ? "Fits double-wide (2x) rails. The socket lies on its side, good for deep sockets."
+                          : "Fits single-wide (1x) rails. The socket stands upright."}
+                      </p>
                     </div>
 
                     {/* Measurement System */}

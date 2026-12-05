@@ -66,8 +66,15 @@ describe("Catalog route", () => {
     );
     expect(sliderItems.some((i) => /generator/i.test(i.description))).toBe(false);
 
+    // The rails view swaps it for a note on which sliders fit which rails
     await userEvent.click(viewRadio(/rails/i));
-    expect(screen.queryByRole("note")).toBeNull();
+    const railNote = screen.getByRole("note");
+    expect(railNote).not.toHaveTextContent(/brands vary/i);
+    expect(railNote).toHaveTextContent(/double \(2x\) rails hold horizontal sliders/i);
+    expect(within(railNote).getByRole("link", { name: /generator/i })).toHaveAttribute(
+      "href",
+      "/generators?orientation=horizontal"
+    );
   });
 
   it("filters sliders by measurement system", async () => {
@@ -107,6 +114,19 @@ describe("Catalog route", () => {
       'Vertical Slider 3/4"',
       "Vertical Slider 19mm",
     ]);
+  });
+
+  it("filters rails by width and records it in the URL", async () => {
+    renderCatalog("/catalog?view=rails");
+    const widthGroup = screen.getByRole("radiogroup", { name: /rail width/i });
+    await userEvent.click(within(widthGroup).getByRole("radio", { name: /double/i }));
+    expect(screen.getByTestId("location")).toHaveTextContent("width=double");
+    const names = screen.getAllByTestId("catalog-card").map((el) => el.textContent);
+    expect(names).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Gridfinity Rail 2x${n}`));
+
+    await userEvent.click(within(widthGroup).getByRole("radio", { name: /all/i }));
+    expect(screen.getByTestId("location")).not.toHaveTextContent("width=");
+    expect(cardCount()).toBe(railItems.length);
   });
 
   it("resets sort when switching views", async () => {
